@@ -1,0 +1,1185 @@
+diff --git a/chrome/app/vector_icons/BUILD.gn b/chrome/app/vector_icons/BUILD.gn
+index edbe5e5b..c4038111 100644
+--- a/chrome/app/vector_icons/BUILD.gn
++++ b/chrome/app/vector_icons/BUILD.gn
+@@ -29,6 +29,16 @@ aggregate_vector_icons("chrome_vector_icons") {
+     "add_old.icon",
+     "add_photo_alternate.icon",
+     "add_photo_alternate_old.icon",
++    "amigo_back.icon",
++    "amigo_forward.icon",
++    "amigo_home.icon",
++    "amigo_menu.icon",
++    "amigo_new_tab.icon",
++    "amigo_reload.icon",
++    "amigo_stop.icon",
++    "amigo_tab_close.icon",
++    "amigo_tab_close_hover.icon",
++    "amigo_tab_close_pressed.icon",
+     "android_security_privacy_safe_filled.icon",
+     "arrow_back_old.icon",
+     "arrow_circle_up_filled.icon",
+diff --git a/chrome/app/vector_icons/amigo_back.icon b/chrome/app/vector_icons/amigo_back.icon
+new file mode 100644
+index 00000000..7f22e0df
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_back.icon
+@@ -0,0 +1,15 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 20,
++MOVE_TO, 2, 10,
++LINE_TO, 7.6f, 4.3f,
++LINE_TO, 9, 5.7f,
++LINE_TO, 5.7f, 9,
++LINE_TO, 17, 9,
++LINE_TO, 17, 11,
++LINE_TO, 5.7f, 11,
++LINE_TO, 9, 14.3f,
++LINE_TO, 7.6f, 15.7f,
++CLOSE
+diff --git a/chrome/app/vector_icons/amigo_forward.icon b/chrome/app/vector_icons/amigo_forward.icon
+new file mode 100644
+index 00000000..02bef52f
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_forward.icon
+@@ -0,0 +1,15 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 20,
++MOVE_TO, 18, 10,
++LINE_TO, 12.4f, 4.3f,
++LINE_TO, 11, 5.7f,
++LINE_TO, 14.3f, 9,
++LINE_TO, 3, 9,
++LINE_TO, 3, 11,
++LINE_TO, 14.3f, 11,
++LINE_TO, 11, 14.3f,
++LINE_TO, 12.4f, 15.7f,
++CLOSE
+diff --git a/chrome/app/vector_icons/amigo_home.icon b/chrome/app/vector_icons/amigo_home.icon
+new file mode 100644
+index 00000000..e7054968
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_home.icon
+@@ -0,0 +1,25 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 20,
++MOVE_TO, 10, 2,
++LINE_TO, 18, 10,
++LINE_TO, 17, 11.2f,
++LINE_TO, 16, 10.4f,
++LINE_TO, 16, 17,
++LINE_TO, 4, 17,
++LINE_TO, 4, 10.4f,
++LINE_TO, 3, 11.2f,
++LINE_TO, 2, 10,
++CLOSE,
++MOVE_TO, 10, 5,
++LINE_TO, 6, 9,
++LINE_TO, 6, 15,
++LINE_TO, 8, 15,
++LINE_TO, 8, 11,
++LINE_TO, 12, 11,
++LINE_TO, 12, 15,
++LINE_TO, 14, 15,
++LINE_TO, 14, 9,
++CLOSE
+diff --git a/chrome/app/vector_icons/amigo_menu.icon b/chrome/app/vector_icons/amigo_menu.icon
+new file mode 100644
+index 00000000..fb72cbe9
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_menu.icon
+@@ -0,0 +1,8 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 20,
++CIRCLE, 10, 4, 2,
++CIRCLE, 10, 10, 2,
++CIRCLE, 10, 16, 2
+diff --git a/chrome/app/vector_icons/amigo_new_tab.icon b/chrome/app/vector_icons/amigo_new_tab.icon
+new file mode 100644
+index 00000000..58512083
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_new_tab.icon
+@@ -0,0 +1,18 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 16,
++MOVE_TO, 6, 1,
++LINE_TO, 10, 1,
++LINE_TO, 10, 6,
++LINE_TO, 15, 6,
++LINE_TO, 15, 10,
++LINE_TO, 10, 10,
++LINE_TO, 10, 15,
++LINE_TO, 6, 15,
++LINE_TO, 6, 10,
++LINE_TO, 1, 10,
++LINE_TO, 1, 6,
++LINE_TO, 6, 6,
++CLOSE
+diff --git a/chrome/app/vector_icons/amigo_reload.icon b/chrome/app/vector_icons/amigo_reload.icon
+new file mode 100644
+index 00000000..b326e8c7
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_reload.icon
+@@ -0,0 +1,13 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 20,
++MOVE_TO, 14.91f, 14.91f,
++ARC_TO, 6.95f, 6.95f, 0, 1, 1, 14.91f, 5.09f,
++LINE_TO, 17, 3,
++LINE_TO, 17, 9,
++LINE_TO, 11, 9,
++LINE_TO, 13.47f, 6.53f,
++ARC_TO, 4.9f, 4.9f, 0, 1, 0, 13.47f, 13.47f,
++CLOSE
+diff --git a/chrome/app/vector_icons/amigo_stop.icon b/chrome/app/vector_icons/amigo_stop.icon
+new file mode 100644
+index 00000000..74fe66c0
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_stop.icon
+@@ -0,0 +1,18 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 20,
++MOVE_TO, 5.4f, 3.95f,
++LINE_TO, 10, 8.55f,
++LINE_TO, 14.6f, 3.95f,
++LINE_TO, 16.05f, 5.4f,
++LINE_TO, 11.45f, 10,
++LINE_TO, 16.05f, 14.6f,
++LINE_TO, 14.6f, 16.05f,
++LINE_TO, 10, 11.45f,
++LINE_TO, 5.4f, 16.05f,
++LINE_TO, 3.95f, 14.6f,
++LINE_TO, 8.55f, 10,
++LINE_TO, 3.95f, 5.4f,
++CLOSE
+diff --git a/chrome/app/vector_icons/amigo_tab_close.icon b/chrome/app/vector_icons/amigo_tab_close.icon
+new file mode 100644
+index 00000000..d924021b
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_tab_close.icon
+@@ -0,0 +1,18 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 16,
++MOVE_TO, 4.8f, 3.6f,
++LINE_TO, 8, 6.8f,
++LINE_TO, 11.2f, 3.6f,
++LINE_TO, 12.4f, 4.8f,
++LINE_TO, 9.2f, 8,
++LINE_TO, 12.4f, 11.2f,
++LINE_TO, 11.2f, 12.4f,
++LINE_TO, 8, 9.2f,
++LINE_TO, 4.8f, 12.4f,
++LINE_TO, 3.6f, 11.2f,
++LINE_TO, 6.8f, 8,
++LINE_TO, 3.6f, 4.8f,
++CLOSE
+diff --git a/chrome/app/vector_icons/amigo_tab_close_hover.icon b/chrome/app/vector_icons/amigo_tab_close_hover.icon
+new file mode 100644
+index 00000000..7b247488
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_tab_close_hover.icon
+@@ -0,0 +1,22 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 16,
++PATH_COLOR_ARGB, 0xFF, 0xD9, 0x54, 0x48,
++CIRCLE, 8, 8, 7.5f,
++NEW_PATH,
++PATH_COLOR_ARGB, 0xFF, 0xFF, 0xFF, 0xFF,
++MOVE_TO, 4.8f, 3.6f,
++LINE_TO, 8, 6.8f,
++LINE_TO, 11.2f, 3.6f,
++LINE_TO, 12.4f, 4.8f,
++LINE_TO, 9.2f, 8,
++LINE_TO, 12.4f, 11.2f,
++LINE_TO, 11.2f, 12.4f,
++LINE_TO, 8, 9.2f,
++LINE_TO, 4.8f, 12.4f,
++LINE_TO, 3.6f, 11.2f,
++LINE_TO, 6.8f, 8,
++LINE_TO, 3.6f, 4.8f,
++CLOSE
+diff --git a/chrome/app/vector_icons/amigo_tab_close_pressed.icon b/chrome/app/vector_icons/amigo_tab_close_pressed.icon
+new file mode 100644
+index 00000000..322f4764
+--- /dev/null
++++ b/chrome/app/vector_icons/amigo_tab_close_pressed.icon
+@@ -0,0 +1,22 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++CANVAS_DIMENSIONS, 16,
++PATH_COLOR_ARGB, 0xFF, 0xAA, 0x29, 0x1D,
++CIRCLE, 8, 8, 7.5f,
++NEW_PATH,
++PATH_COLOR_ARGB, 0xFF, 0xFF, 0xFF, 0xFF,
++MOVE_TO, 4.8f, 3.6f,
++LINE_TO, 8, 6.8f,
++LINE_TO, 11.2f, 3.6f,
++LINE_TO, 12.4f, 4.8f,
++LINE_TO, 9.2f, 8,
++LINE_TO, 12.4f, 11.2f,
++LINE_TO, 11.2f, 12.4f,
++LINE_TO, 8, 9.2f,
++LINE_TO, 4.8f, 12.4f,
++LINE_TO, 3.6f, 11.2f,
++LINE_TO, 6.8f, 8,
++LINE_TO, 3.6f, 4.8f,
++CLOSE
+diff --git a/chrome/browser/ui/color/material_tab_strip_color_mixer.cc b/chrome/browser/ui/color/material_tab_strip_color_mixer.cc
+index 662f3f0d..b42d8992 100644
+--- a/chrome/browser/ui/color/material_tab_strip_color_mixer.cc
++++ b/chrome/browser/ui/color/material_tab_strip_color_mixer.cc
+@@ -6,6 +6,7 @@
+ 
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/color/chrome_color_provider_utils.h"
++#include "third_party/skia/include/core/SkColor.h"
+ #include "ui/color/color_id.h"
+ #include "ui/color/color_mixer.h"
+ #include "ui/color/color_provider.h"
+@@ -103,4 +104,23 @@ void AddMaterialTabStripColorMixer(ui::ColorProvider* provider,
+       ui::BlendForMinContrast(
+           {ui::kColorSysOnSurfacePrimaryInactive},
+           {kColorTabGroupEphemeralHeaderBackgroundFrameInactive});
++
++  // Amigo style: one flat gray for the frame and the toolbar. Dark mode and
++  // user selected theme colors are left alone.
++  const bool has_default_colors =
++      !key.user_color.has_value() ||
++      key.user_color_source != ui::ColorProviderKey::UserColorSource::kAccent;
++  if (!dark_mode && has_default_colors) {
++    constexpr SkColor kFlatGray = SkColorSetRGB(0xE6, 0xE6, 0xE6);
++    constexpr SkColor kFlatGrayInactive = SkColorSetRGB(0xEF, 0xEF, 0xF0);
++    mixer[ui::kColorFrameActive] = {kFlatGray};
++    mixer[ui::kColorFrameInactive] = {kFlatGrayInactive};
++    mixer[kColorTabBackgroundInactiveFrameActive] = {kFlatGray};
++    mixer[kColorTabBackgroundInactiveFrameInactive] = {kFlatGrayInactive};
++    mixer[kColorTabBackgroundActiveFrameActive] = {kFlatGray};
++    mixer[kColorToolbar] = {kFlatGray};
++    mixer[kColorBookmarkBarBackground] = {kFlatGray};
++    mixer[kColorLocationBarBackground] = {SK_ColorWHITE};
++    mixer[kColorLocationBarBackgroundHovered] = {SK_ColorWHITE};
++  }
+ }
+diff --git a/chrome/browser/ui/layout_constants.cc b/chrome/browser/ui/layout_constants.cc
+index 01c89d9f..8d03dcb2 100644
+--- a/chrome/browser/ui/layout_constants.cc
++++ b/chrome/browser/ui/layout_constants.cc
+@@ -102,7 +102,8 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kLocationBarTrailingIconSize:
+       return 20;
+     case LayoutConstant::kNewTabButtonLeadingMargin:
+-      return 0;
++      // Place the button directly next to the last tab.
++      return -GetLayoutConstant(LayoutConstant::kTabStripPadding);
+     case LayoutConstant::kStarRatingIconSize:
+       return 14;
+     case LayoutConstant::kTabAfterTitlePadding:
+@@ -114,12 +115,12 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kTabCloseButtonSize:
+       return touch_ui ? 24 : (features::IsRoundedIconsEnabled() ? 14 : 16);
+     case LayoutConstant::kTabHeight:
+-      return 34 + GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
++      return 36 + GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
+     case LayoutConstant::kTabStripHeight:
+       return GetLayoutConstant(LayoutConstant::kTabHeight) +
+              GetLayoutConstant(LayoutConstant::kTabStripPadding);
+     case LayoutConstant::kTabStripPadding:
+-      return 6;
++      return 4;
+     case LayoutConstant::kTabSeparatorHeight:
+       return touch_ui ? 24 : 20;
+     case LayoutConstant::kTabPreTitlePadding:
+@@ -127,7 +128,7 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kTabVerticalPadding:
+       return 6;
+     case LayoutConstant::kTabHorizontalPadding:
+-      return 8;
++      return 11;
+     case LayoutConstant::kTabStackDistance:
+       return touch_ui ? 4 : 6;
+     case LayoutConstant::kTabstripToolbarOverlap:
+diff --git a/chrome/browser/ui/tabs/tab_style.cc b/chrome/browser/ui/tabs/tab_style.cc
+index 52d26ae7..36dd8a1c 100644
+--- a/chrome/browser/ui/tabs/tab_style.cc
++++ b/chrome/browser/ui/tabs/tab_style.cc
+@@ -19,9 +19,9 @@ namespace {
+ 
+ // Thickness in DIPs of the separator painted on the left and right edges of
+ // the tab.
+-constexpr int kSeparatorThickness = 2;
+-constexpr int kSeparatorHorizontalMargin = 2;
+-constexpr int kSeparatorHeight = 16;
++constexpr int kSeparatorThickness = 1;
++constexpr int kSeparatorHorizontalMargin = 0;
++constexpr int kSeparatorHeight = 30;
+ 
+ 
+ // The standard tab width is 232 DIP, excluding separators and overlap.
+@@ -95,11 +95,14 @@ int TabStyle::GetMinimumInactiveWidth() const {
+ }
+ 
+ int TabStyle::GetTopCornerRadius() const {
+-  return 10;
++  // Amigo style tabs are square.
++  return 0;
+ }
+ 
+ int TabStyle::GetBottomCornerRadius() const {
+-  return 12;
++  // Only defines how far tabs extend under their neighbors: the corners
++  // themselves are painted square.
++  return 4;
+ }
+ 
+ int TabStyle::GetBottomExtensionWidth() const {
+diff --git a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
+index 0605ec4e..c5c8c563 100644
+--- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
+@@ -9,6 +9,7 @@
+ #include "base/task/single_thread_task_runner.h"
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
++#include "chrome/app/vector_icons/vector_icons.h"
+ #include "chrome/browser/glic/public/glic_enabling.h"
+ #include "chrome/browser/ui/actions/chrome_action_id.h"
+ #include "chrome/browser/ui/browser_actions.h"
+@@ -226,10 +227,7 @@ HorizontalTabStripRegionViewOld::HorizontalTabStripRegionViewOld(
+         std::make_unique<NewTabButton>(
+             base::BindRepeating(&TabStrip::NewTabButtonPressed,
+                                 base::Unretained(tab_strip_)),
+-            features::IsRoundedIconsEnabled()
+-                ? vector_icons::kAddWeight500CustomIcon
+-                : vector_icons::kAddOldIcon,
+-            Edge::kNone, Edge::kNone, browser);
++            kAmigoNewTabIcon, Edge::kNone, Edge::kNone, browser);
+ 
+     new_tab_button_ = AddChildView(std::move(tab_strip_control_button));
+ 
+diff --git a/chrome/browser/ui/views/tabs/BUILD.gn b/chrome/browser/ui/views/tabs/BUILD.gn
+index 2e6c554a..e5623fcf 100644
+--- a/chrome/browser/ui/views/tabs/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/BUILD.gn
+@@ -128,6 +128,27 @@ source_set("tab_group_impl") {
+   ]
+ }
+ 
++source_set("amigo_tab_painter") {
++  sources = [
++    "amigo_tab_painter.cc",
++    "amigo_tab_painter.h",
++  ]
++
++  public_deps = [
++    "//skia",
++    "//ui/base",
++    "//ui/gfx/geometry",
++  ]
++
++  deps = [
++    "//cc/paint",
++    "//chrome/browser/ui/color:color_headers",
++    "//ui/color",
++    "//ui/gfx",
++    "//url",
++  ]
++}
++
+ source_set("tab_style_views") {
+   sources = [ "tab_style_views.h" ]
+ 
+@@ -258,6 +279,7 @@ source_set("tab_impl") {
+   sources = [ "tab.cc" ]
+ 
+   deps = [
++    ":amigo_tab_painter",
+     ":base",
+     ":tab",
+     ":tab_strip",
+@@ -510,14 +532,18 @@ source_set("new_tab_button") {
+   ]
+ 
+   deps = [
++    ":amigo_tab_painter",
+     ":tab_strip",
+     ":tab_strip_button",
+     "//base",
+     "//chrome/browser/ui:browser_element_identifiers",
++    "//chrome/browser/ui:layout_constants",
+     "//chrome/browser/ui:ui_features",
+     "//chrome/browser/ui/browser_window",
+     "//chrome/browser/ui/views/tabs/shared",
+     "//ui/base:features",
++    "//ui/gfx",
++    "//ui/gfx/geometry",
+     "//ui/views",
+   ]
+ }
+diff --git a/chrome/browser/ui/views/tabs/amigo_tab_painter.cc b/chrome/browser/ui/views/tabs/amigo_tab_painter.cc
+new file mode 100644
+index 00000000..2ae18b3f
+--- /dev/null
++++ b/chrome/browser/ui/views/tabs/amigo_tab_painter.cc
+@@ -0,0 +1,194 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/ui/views/tabs/amigo_tab_painter.h"
++
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstddef>
++
++#include "cc/paint/paint_flags.h"
++#include "cc/paint/paint_shader.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
++#include "third_party/skia/include/core/SkBitmap.h"
++#include "third_party/skia/include/core/SkPoint.h"
++#include "third_party/skia/include/core/SkTileMode.h"
++#include "ui/color/color_provider.h"
++#include "ui/gfx/canvas.h"
++#include "ui/gfx/color_analysis.h"
++#include "ui/gfx/color_utils.h"
++#include "ui/gfx/geometry/insets_f.h"
++#include "ui/gfx/image/image_skia.h"
++#include "url/gurl.h"
++
++namespace amigo {
++
++namespace {
++
++constexpr float kStripHeight = 3.0f;
++
++constexpr SkColor kNeutralAccent = SkColorSetRGB(0x57, 0x57, 0x57);
++constexpr SkColor kNeutralAccentDark = SkColorSetRGB(0x9A, 0x9A, 0x9A);
++constexpr SkColor kLineColor = SkColorSetRGB(0x6A, 0x6A, 0x6A);
++
++constexpr float kHoverStripAlpha = 0x8F / 255.0f;
++constexpr float kSeparatorAlpha = 0x99 / 255.0f;
++constexpr float kDarkSeparatorAlpha = 0.3f;
++
++// Strength of the white highlight on dark frames, where a fully white tab top
++// would make the light title unreadable.
++constexpr float kDarkHighlightAlpha = 0.16f;
++
++struct Stop {
++  float position;
++  float alpha;
++};
++
++// White stays solid for the first 7 of 37 rows, then fades out linearly.
++constexpr std::array<Stop, 3> kHighlightStops = {
++    {{0.0f, 1.0f}, {7.0f / 37.0f, 1.0f}, {1.0f, 0.0f}}};
++constexpr std::array<Stop, 4> kBorderStops = {
++    {{0.0f, 0.86f}, {0.11f, 0.47f}, {0.5f, 0.185f}, {1.0f, 0.0f}}};
++constexpr std::array<Stop, 3> kSeparatorStops = {
++    {{0.0f, 0.0f}, {0.5f, 1.0f}, {1.0f, 0.0f}}};
++
++template <size_t N>
++void FillVerticalGradient(gfx::Canvas* canvas,
++                          const gfx::RectF& rect,
++                          SkColor color,
++                          const std::array<Stop, N>& stops,
++                          float opacity) {
++  if (rect.IsEmpty() || opacity <= 0.0f) {
++    return;
++  }
++  const SkPoint points[2] = {SkPoint::Make(rect.x(), rect.y()),
++                             SkPoint::Make(rect.x(), rect.bottom())};
++  std::array<SkColor4f, N> colors;
++  std::array<SkScalar, N> positions;
++  for (size_t i = 0; i < N; ++i) {
++    colors[i] = SkColor4f::FromColor(color);
++    colors[i].fA = stops[i].alpha * opacity;
++    positions[i] = stops[i].position;
++  }
++  cc::PaintFlags flags;
++  flags.setShader(cc::PaintShader::MakeLinearGradient(
++      points, colors.data(), positions.data(), static_cast<int>(N),
++      SkTileMode::kClamp));
++  canvas->DrawRect(rect, flags);
++}
++
++void FillRect(gfx::Canvas* canvas,
++              const gfx::RectF& rect,
++              SkColor color,
++              float opacity) {
++  cc::PaintFlags flags;
++  flags.setColor(SkColorSetA(
++      color, static_cast<SkAlpha>(std::lround(opacity * SK_AlphaOPAQUE))));
++  canvas->DrawRect(rect, flags);
++}
++
++void PaintBody(gfx::Canvas* canvas,
++               const gfx::RectF& body,
++               float scale,
++               bool dark,
++               float opacity) {
++  FillVerticalGradient(canvas, body, SK_ColorWHITE, kHighlightStops,
++                       dark ? opacity * kDarkHighlightAlpha : opacity);
++  const float line_width = std::max(1.0f, std::round(scale));
++  FillVerticalGradient(
++      canvas, gfx::RectF(body.x(), body.y(), line_width, body.height()),
++      kLineColor, kBorderStops, opacity);
++  FillVerticalGradient(canvas,
++                       gfx::RectF(body.right() - line_width, body.y(),
++                                  line_width, body.height()),
++                       kLineColor, kBorderStops, opacity);
++}
++
++SkColor ResolveAccent(std::optional<SkColor> accent, bool dark) {
++  return accent.value_or(dark ? kNeutralAccentDark : kNeutralAccent);
++}
++
++}  // namespace
++
++FaviconAccent::FaviconAccent() = default;
++FaviconAccent::~FaviconAccent() = default;
++
++std::optional<SkColor> FaviconAccent::Get(
++    const ui::ImageModel& favicon,
++    bool is_themed_favicon,
++    const GURL& url,
++    const ui::ColorProvider* color_provider) {
++  if (is_themed_favicon || favicon.IsEmpty() || !color_provider ||
++      url.SchemeIs("chrome")) {
++    return std::nullopt;
++  }
++  if (favicon == favicon_) {
++    return color_;
++  }
++
++  favicon_ = favicon;
++  color_.reset();
++  const gfx::ImageSkia image = favicon.Rasterize(color_provider);
++  const SkBitmap* const bitmap = image.isNull() ? nullptr : image.bitmap();
++  if (bitmap && !bitmap->drawsNothing()) {
++    const SkColor color = color_utils::CalculateKMeanColorOfBitmap(*bitmap);
++    if (color != SK_ColorWHITE) {
++      color_ = SkColorSetA(color, SK_AlphaOPAQUE);
++    }
++  }
++  return color_;
++}
++
++bool IsDarkFrame(const ui::ColorProvider* color_provider) {
++  return color_provider && color_utils::IsDark(color_provider->GetColor(
++                               kColorTabBackgroundInactiveFrameActive));
++}
++
++void PaintActiveTab(gfx::Canvas* canvas,
++                    const gfx::RectF& rect,
++                    float scale,
++                    std::optional<SkColor> accent,
++                    bool dark,
++                    bool strip_only) {
++  const float strip_height = std::round(kStripHeight * scale);
++  if (!strip_only) {
++    gfx::RectF body = rect;
++    body.Inset(gfx::InsetsF::TLBR(strip_height, 0, 0, 0));
++    PaintBody(canvas, body, scale, dark, 1.0f);
++  }
++  FillRect(canvas, gfx::RectF(rect.x(), rect.y(), rect.width(), strip_height),
++           ResolveAccent(accent, dark), 1.0f);
++}
++
++void PaintHover(gfx::Canvas* canvas,
++                const gfx::RectF& rect,
++                float scale,
++                std::optional<SkColor> accent,
++                bool dark,
++                bool pressed,
++                float opacity) {
++  const float strip_height = std::round(kStripHeight * scale);
++  gfx::RectF body = rect;
++  body.Inset(gfx::InsetsF::TLBR(strip_height, 0, 0, 0));
++  PaintBody(canvas, body, scale, dark, opacity);
++
++  const gfx::RectF strip(rect.x(), rect.y(), rect.width(), strip_height);
++  if (!dark) {
++    FillRect(canvas, strip, SK_ColorWHITE, opacity);
++  }
++  FillRect(canvas, strip, ResolveAccent(accent, dark),
++           pressed ? opacity : opacity * kHoverStripAlpha);
++}
++
++void PaintSeparator(gfx::Canvas* canvas,
++                    const gfx::RectF& rect,
++                    bool dark,
++                    float opacity) {
++  FillVerticalGradient(canvas, rect, dark ? SK_ColorWHITE : kLineColor,
++                       kSeparatorStops,
++                       opacity * (dark ? kDarkSeparatorAlpha : kSeparatorAlpha));
++}
++
++}  // namespace amigo
+diff --git a/chrome/browser/ui/views/tabs/amigo_tab_painter.h b/chrome/browser/ui/views/tabs/amigo_tab_painter.h
+new file mode 100644
+index 00000000..0f26f44b
+--- /dev/null
++++ b/chrome/browser/ui/views/tabs/amigo_tab_painter.h
+@@ -0,0 +1,79 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_TABS_AMIGO_TAB_PAINTER_H_
++#define CHROME_BROWSER_UI_VIEWS_TABS_AMIGO_TAB_PAINTER_H_
++
++#include <optional>
++
++#include "third_party/skia/include/core/SkColor.h"
++#include "ui/base/models/image_model.h"
++#include "ui/gfx/geometry/rect_f.h"
++
++class GURL;
++
++namespace gfx {
++class Canvas;
++}
++
++namespace ui {
++class ColorProvider;
++}
++
++// Painting helpers that reproduce the flat, square tabs of the Amigo browser.
++// All rects are in physical pixels; the canvas must already have its device
++// scale factor undone and `scale` is that factor.
++namespace amigo {
++
++// Computes and caches the accent color of a tab: the dominant favicon color.
++class FaviconAccent {
++ public:
++  FaviconAccent();
++  FaviconAccent(const FaviconAccent&) = delete;
++  FaviconAccent& operator=(const FaviconAccent&) = delete;
++  ~FaviconAccent();
++
++  // Returns nullopt when the neutral accent should be used, i.e. for internal
++  // pages and for missing, themed or white favicons.
++  std::optional<SkColor> Get(const ui::ImageModel& favicon,
++                             bool is_themed_favicon,
++                             const GURL& url,
++                             const ui::ColorProvider* color_provider);
++
++ private:
++  ui::ImageModel favicon_;
++  std::optional<SkColor> color_;
++};
++
++// Whether the tab strip currently has a dark background.
++bool IsDarkFrame(const ui::ColorProvider* color_provider);
++
++// Paints the colored strip, and unless `strip_only`, the vertical highlight and
++// the side borders on top of the already painted active tab background.
++void PaintActiveTab(gfx::Canvas* canvas,
++                    const gfx::RectF& rect,
++                    float scale,
++                    std::optional<SkColor> accent,
++                    bool dark,
++                    bool strip_only);
++
++// Paints the hover state of an inactive tab or of the new tab button.
++// `opacity` is the progress of the hover animation.
++void PaintHover(gfx::Canvas* canvas,
++                const gfx::RectF& rect,
++                float scale,
++                std::optional<SkColor> accent,
++                bool dark,
++                bool pressed,
++                float opacity);
++
++// Paints a separator that fades out towards both of its ends.
++void PaintSeparator(gfx::Canvas* canvas,
++                    const gfx::RectF& rect,
++                    bool dark,
++                    float opacity);
++
++}  // namespace amigo
++
++#endif  // CHROME_BROWSER_UI_VIEWS_TABS_AMIGO_TAB_PAINTER_H_
+diff --git a/chrome/browser/ui/views/tabs/common/BUILD.gn b/chrome/browser/ui/views/tabs/common/BUILD.gn
+index 29f96c03..d6ca0eba 100644
+--- a/chrome/browser/ui/views/tabs/common/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/common/BUILD.gn
+@@ -138,6 +138,7 @@ source_set("impl") {
+     "//chrome/browser/ui/views/frame:frame_separator",
+     "//chrome/browser/ui/views/frame:glass_frame_service",
+     "//chrome/browser/ui/views/frame:themed_background",
++    "//chrome/browser/ui/views/tabs:amigo_tab_painter",
+     "//chrome/browser/ui/views/tabs:tab_style_views",
+     "//chrome/browser/ui/views/tabs/dragging:tab_drag_target",
+     "//chrome/browser/ui/views/tabs/groups",
+diff --git a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
+index eb4c4231..c4a0052e 100644
+--- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
++++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
+@@ -22,6 +22,7 @@
+ #include "chrome/browser/ui/views/frame/browser_frame_view.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/themed_background.h"
++#include "chrome/browser/ui/views/tabs/amigo_tab_painter.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_group_style.h"
+ #include "chrome/browser/ui/views/tabs/tab/glow_hover_controller.h"
+ #include "chrome/grit/theme_resources.h"
+@@ -31,8 +32,10 @@
+ #include "ui/base/theme_provider.h"
+ #include "ui/gfx/animation/tween.h"
+ #include "ui/gfx/canvas.h"
++#include "ui/gfx/color_utils.h"
+ #include "ui/gfx/favicon_size.h"
+ #include "ui/gfx/geometry/insets.h"
++#include "ui/gfx/geometry/insets_f.h"
+ #include "ui/gfx/geometry/skia_conversions.h"
+ #include "ui/gfx/scoped_canvas.h"
+ #include "ui/views/controls/separator.h"
+@@ -98,7 +101,7 @@ SkPath HorizontalTabStyleViews::GetPath(TabStyle::PathType path_type,
+ 
+     // The hit test extends the full height to make it easier to select tabs.
+     if (path_type != TabStyle::PathType::kHitTest) {
+-      tab_height -= GetLayoutConstant(LayoutConstant::kTabStripPadding) * scale;
++      // The fill reaches down to the toolbar.
+       tab_height -=
+           GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap) * scale;
+     }
+@@ -224,6 +227,8 @@ SkPath HorizontalTabStyleViews::GetPath(TabStyle::PathType path_type,
+     extension_corner_radius -= 0.5f * stroke_adjustment;
+   }
+ 
++  // The tab has no curved feet: `extension` is only used as an offset.
++  extension_corner_radius = 0;
+   float left_extension_corner_radius = extension_corner_radius;
+   if (delegate_->IsLeftSplitTab()) {
+     top_right_corner_radius = 0;
+@@ -805,7 +810,21 @@ void HorizontalTabStyleViews::PaintTabBackgroundFill(
+                                              browser_view, image);
+   }
+ 
+-  if (hovered) {
++  if (selection_state == TabStyle::TabSelectionState::kActive) {
++    // `fill_path` also covers the areas under the neighboring tabs and the
++    // toolbar, which must not be decorated.
++    const float extension = tab_style()->GetBottomExtensionWidth() * scale;
++    gfx::RectF tab_rect = gfx::SkRectToRectF(fill_path.getBounds());
++    tab_rect.Inset(gfx::InsetsF::TLBR(
++        0, delegate_->IsRightSplitTab() ? 0 : extension,
++        GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap) * scale,
++        delegate_->IsLeftSplitTab() ? 0 : extension));
++    amigo::PaintActiveTab(
++        canvas, tab_rect, scale, delegate_->GetFaviconAccent(),
++        color_utils::IsDark(
++            GetCurrentTabBackgroundColor(selection_state, /*hovered=*/false)),
++        /*strip_only=*/fill_id.has_value());
++  } else if (hovered) {
+     PaintBackgroundHover(canvas, scale);
+   }
+ }
+@@ -816,15 +835,11 @@ void HorizontalTabStyleViews::PaintBackgroundHover(gfx::Canvas* canvas,
+       GetPath(TabStyle::PathType::kHighlight, canvas->image_scale(), {});
+   canvas->ClipPath(fill_path, true);
+ 
+-  SkColor hover_color =
+-      GetCurrentTabBackgroundColor(GetSelectionState(), /*hovered=*/true);
+-
+-  cc::PaintFlags flags;
+-  flags.setAntiAlias(true);
+-  flags.setColor(hover_color);
+-  canvas->DrawRect(
+-      gfx::ScaleToEnclosingRect(delegate_->GetView()->GetLocalBounds(), scale),
+-      flags);
++  amigo::PaintHover(
++      canvas, gfx::SkRectToRectF(fill_path.getBounds()), scale,
++      delegate_->GetFaviconAccent(),
++      amigo::IsDarkFrame(delegate_->GetView()->GetColorProvider()),
++      /*pressed=*/false, static_cast<float>(GetHoverAnimationValue()));
+ }
+ 
+ void HorizontalTabStyleViews::PaintBackgroundStroke(
+@@ -865,27 +880,12 @@ void HorizontalTabStyleViews::PaintSeparators(gfx::Canvas* canvas) const {
+ 
+   TabStyle::SeparatorBounds separator_bounds = GetSeparatorBounds(scale);
+ 
+-  const SkColor separator_base_color = GetTabSeparatorColor();
+-  const auto separator_color = [separator_base_color](float opacity) {
+-    return SkColorSetA(separator_base_color,
+-                       gfx::Tween::IntValueBetween(opacity, SK_AlphaTRANSPARENT,
+-                                                   SK_AlphaOPAQUE));
+-  };
+-
+-  cc::PaintFlags flags;
+-  flags.setAntiAlias(true);
+-  if (separator_opacities.left > 0) {
+-    flags.setColor(separator_color(separator_opacities.left));
+-    canvas->DrawRoundRect(separator_bounds.leading,
+-                          tab_style()->GetSeparatorCornerRadius() * scale,
+-                          flags);
+-  }
+-  if (separator_opacities.right > 0) {
+-    flags.setColor(separator_color(separator_opacities.right));
+-    canvas->DrawRoundRect(separator_bounds.trailing,
+-                          tab_style()->GetSeparatorCornerRadius() * scale,
+-                          flags);
+-  }
++  const bool dark =
++      amigo::IsDarkFrame(delegate_->GetView()->GetColorProvider());
++  amigo::PaintSeparator(canvas, separator_bounds.leading, dark,
++                        separator_opacities.left);
++  amigo::PaintSeparator(canvas, separator_bounds.trailing, dark,
++                        separator_opacities.right);
+ }
+ 
+ BrowserFrameView* HorizontalTabStyleViews::GetBrowserFrameView() const {
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
+index a8339eda..fcbbf11f 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_view.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
+@@ -34,6 +34,7 @@
+ #include "chrome/browser/ui/views/event_utils.h"
+ #include "chrome/browser/ui/views/frame/browser_frame_view.h"
+ #include "chrome/browser/ui/views/frame/themed_background.h"
++#include "chrome/browser/ui/views/tabs/amigo_tab_painter.h"
+ #include "chrome/browser/ui/views/tabs/common/split_tab_view.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_collection_z_order_manager.h"
+@@ -265,6 +266,13 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
+     return tab_view_->IsHoverAnimationActive();
+   }
+ 
++  std::optional<SkColor> GetFaviconAccent() const override {
++    const tabs::TabData& data = tab_view_->data();
++    return favicon_accent_.Get(
++        data.favicon, data.should_themify_favicon || data.is_monochrome_favicon,
++        data.visible_url, tab_view_->GetColorProvider());
++  }
++
+   GlowHoverController* GetHoverControllerForTesting() override {
+     return const_cast<TabView*>(tab_view_.get())
+         ->GetHoverControllerForTesting();  // IN-TEST
+@@ -311,6 +319,7 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
+   }
+ 
+   const raw_ptr<const TabView> tab_view_;
++  mutable amigo::FaviconAccent favicon_accent_;
+ };
+ 
+ TabView::TabView(TabCollectionNode* collection_node)
+diff --git a/chrome/browser/ui/views/tabs/new_tab_button.cc b/chrome/browser/ui/views/tabs/new_tab_button.cc
+index 6be7d113..06c750f3 100644
+--- a/chrome/browser/ui/views/tabs/new_tab_button.cc
++++ b/chrome/browser/ui/views/tabs/new_tab_button.cc
+@@ -5,13 +5,23 @@
+ #include "chrome/browser/ui/views/tabs/new_tab_button.h"
+ 
+ #include <memory>
++#include <optional>
+ 
+ #include "base/feature_list.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/layout_constants.h"
+ #include "chrome/browser/ui/ui_features.h"
++#include "chrome/browser/ui/views/tabs/amigo_tab_painter.h"
+ #include "chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.h"
+ #include "chrome/browser/ui/views/tabs/tab_strip.h"
++#include "ui/gfx/canvas.h"
++#include "ui/gfx/geometry/insets.h"
++#include "ui/gfx/geometry/rect.h"
++#include "ui/gfx/geometry/rect_f.h"
++#include "ui/gfx/scoped_canvas.h"
++#include "ui/views/animation/ink_drop.h"
++#include "ui/views/background.h"
+ #include "ui/views/controls/menu/menu_runner.h"
+ #include "ui/views/view_class_properties.h"
+ 
+@@ -29,10 +39,47 @@ NewTabButton::NewTabButton(PressedCallback callback,
+   set_context_menu_controller(this);
+   SetProperty(views::kElementIdentifierKey, kNewTabButtonElementId);
+   set_paint_transparent_for_glass(true);
++  // Hover and pressed states are painted in OnPaintBackground().
++  views::InkDrop::Get(this)->SetMode(views::InkDropHost::InkDropMode::OFF);
+ }
+ 
+ NewTabButton::~NewTabButton() = default;
+ 
++int NewTabButton::GetCornerRadius() const {
++  return 0;
++}
++
++gfx::Size NewTabButton::CalculatePreferredSize(
++    const views::SizeBounds& available_size) const {
++  constexpr int kButtonWidth = 46;
++  gfx::Size size =
++      TabStripControlButton::CalculatePreferredSize(available_size);
++  size.set_width(kButtonWidth);
++  return size;
++}
++
++void NewTabButton::OnPaintBackground(gfx::Canvas* canvas) {
++  const bool pressed = GetState() == STATE_PRESSED;
++  if (!pressed && GetState() != STATE_HOVERED) {
++    return;
++  }
++  gfx::Rect bounds = GetLocalBounds();
++  bounds.Inset(gfx::Insets::TLBR(
++      GetLayoutConstant(LayoutConstant::kTabStripPadding), 0,
++      GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap), 0));
++  gfx::ScopedCanvas scoped_canvas(canvas);
++  const float scale = canvas->UndoDeviceScaleFactor();
++  amigo::PaintHover(canvas,
++                    gfx::RectF(gfx::ScaleToEnclosedRect(bounds, scale)), scale,
++                    /*accent=*/std::nullopt,
++                    amigo::IsDarkFrame(GetColorProvider()), pressed,
++                    /*opacity=*/1.0f);
++}
++
++void NewTabButton::UpdateBackground() {
++  SetBackground(nullptr);
++}
++
+ void NewTabButton::ShowContextMenuForViewImpl(
+     View* source,
+     const gfx::Point& point,
+diff --git a/chrome/browser/ui/views/tabs/new_tab_button.h b/chrome/browser/ui/views/tabs/new_tab_button.h
+index 2881e58f..963d4603 100644
+--- a/chrome/browser/ui/views/tabs/new_tab_button.h
++++ b/chrome/browser/ui/views/tabs/new_tab_button.h
+@@ -41,6 +41,16 @@ class NewTabButton : public TabStripControlButton,
+       const gfx::Point& point,
+       ui::mojom::MenuSourceType source_type) override;
+ 
++  // TabStripControlButton:
++  int GetCornerRadius() const override;
++  gfx::Size CalculatePreferredSize(
++      const views::SizeBounds& available_size) const override;
++  void OnPaintBackground(gfx::Canvas* canvas) override;
++
++ protected:
++  // TabStripControlButton:
++  void UpdateBackground() override;
++
+  private:
+   std::unique_ptr<NewTabButtonMenuModel> context_menu_model_;
+   std::unique_ptr<views::MenuRunner> context_menu_runner_;
+diff --git a/chrome/browser/ui/views/tabs/tab.cc b/chrome/browser/ui/views/tabs/tab.cc
+index ab27182d..a84ff78d 100644
+--- a/chrome/browser/ui/views/tabs/tab.cc
++++ b/chrome/browser/ui/views/tabs/tab.cc
+@@ -42,6 +42,7 @@
+ #include "chrome/browser/ui/views/event_utils.h"
+ #include "chrome/browser/ui/views/frame/browser_frame_view.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/tabs/amigo_tab_painter.h"
+ #include "chrome/browser/ui/views/tabs/browser_tab_strip_controller.h"
+ #include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
+ #include "chrome/browser/ui/views/tabs/shared/tab_strip_types.h"
+@@ -263,6 +264,13 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
+     return tab_->controller()->GetStrokeThickness();
+   }
+ 
++  std::optional<SkColor> GetFaviconAccent() const override {
++    const tabs::TabData& data = tab_->data();
++    return favicon_accent_.Get(
++        data.favicon, data.should_themify_favicon || data.is_monochrome_favicon,
++        data.visible_url, tab_->GetColorProvider());
++  }
++
+   GlowHoverController* GetHoverControllerForTesting() override {
+     return const_cast<Tab*>(tab_.get())
+         ->GetHoverControllerForTesting();  // IN-TEST
+@@ -289,6 +297,7 @@ class TabStyleViewDelegateImpl : public TabStyleViewDelegate {
+ 
+  private:
+   const raw_ptr<const Tab> tab_;
++  mutable amigo::FaviconAccent favicon_accent_;
+ };
+ 
+ }  // namespace
+diff --git a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc b/chrome/browser/ui/views/tabs/tab/tab_close_button.cc
+index 775a64fa..36d1918d 100644
+--- a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc
++++ b/chrome/browser/ui/views/tabs/tab/tab_close_button.cc
+@@ -57,7 +57,7 @@ TabCloseButton::TabCloseButton(PressedCallback pressed_callback,
+   // inkdrop state.
+   SetHasInkDropActionOnClick(true);
+ 
+-  views::InkDrop::Get(this)->SetMode(views::InkDropHost::InkDropMode::ON);
++  views::InkDrop::Get(this)->SetMode(views::InkDropHost::InkDropMode::OFF);
+   views::InkDrop::Get(this)->SetHighlightOpacity(0.16f);
+   views::InkDrop::Get(this)->SetVisibleOpacity(0.14f);
+ 
+@@ -206,22 +206,20 @@ bool TabCloseButton::GetHitTestMask(SkPath* mask) const {
+   return true;
+ }
+ void TabCloseButton::UpdateIcon() {
+-  const auto& icon = features::IsRoundedIconsEnabled()
+-                         ? kCloseWeight500CustomIcon
+-                         : kCloseTabChromeRefreshOldIcon;
+-
+-  SetImageModel(views::Button::STATE_NORMAL,
+-                ui::ImageModel::FromVectorIcon(
+-                    icon, colors_.foreground_color,
+-                    GetLayoutConstant(LayoutConstant::kTabCloseButtonSize)));
+-  SetImageModel(views::Button::STATE_HOVERED,
+-                ui::ImageModel::FromVectorIcon(
+-                    icon, colors_.foreground_color,
+-                    GetLayoutConstant(LayoutConstant::kTabCloseButtonSize)));
+-  SetImageModel(views::Button::STATE_PRESSED,
+-                ui::ImageModel::FromVectorIcon(
+-                    icon, colors_.foreground_color,
+-                    GetLayoutConstant(LayoutConstant::kTabCloseButtonSize)));
++  const int icon_size = GetLayoutConstant(LayoutConstant::kTabCloseButtonSize);
++  SetImageModel(
++      views::Button::STATE_NORMAL,
++      ui::ImageModel::FromVectorIcon(kAmigoTabCloseIcon,
++                                     colors_.foreground_color, icon_size));
++  // These icons define their own colors.
++  SetImageModel(
++      views::Button::STATE_HOVERED,
++      ui::ImageModel::FromVectorIcon(kAmigoTabCloseHoverIcon,
++                                     colors_.foreground_color, icon_size));
++  SetImageModel(
++      views::Button::STATE_PRESSED,
++      ui::ImageModel::FromVectorIcon(kAmigoTabClosePressedIcon,
++                                     colors_.foreground_color, icon_size));
+ }
+ 
+ BEGIN_METADATA(TabCloseButton)
+diff --git a/chrome/browser/ui/views/tabs/tab_style_views.h b/chrome/browser/ui/views/tabs/tab_style_views.h
+index b3cd296d..78de8a3d 100644
+--- a/chrome/browser/ui/views/tabs/tab_style_views.h
++++ b/chrome/browser/ui/views/tabs/tab_style_views.h
+@@ -80,6 +80,9 @@ class TabStyleViewDelegate {
+   virtual bool ShouldPaintTabBackgroundColor() const = 0;
+   virtual int GetStrokeThickness() const = 0;
+ 
++  // Returns the dominant color of the favicon, or nullopt for a neutral color.
++  virtual std::optional<SkColor> GetFaviconAccent() const = 0;
++
+   virtual GlowHoverController* GetHoverControllerForTesting() = 0;
+ };
+ 
+diff --git a/chrome/browser/ui/views/toolbar/back_forward_button.cc b/chrome/browser/ui/views/toolbar/back_forward_button.cc
+index a0e23386..c39636ba 100644
+--- a/chrome/browser/ui/views/toolbar/back_forward_button.cc
++++ b/chrome/browser/ui/views/toolbar/back_forward_button.cc
+@@ -46,12 +46,7 @@ BackForwardButton::BackForwardButton(Direction direction,
+   SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
+                            ui::EF_MIDDLE_MOUSE_BUTTON);
+   if (direction == Direction::kBack) {
+-    SetVectorIcons(features::IsRoundedIconsEnabled()
+-                       ? vector_icons::kArrowBackIcon
+-                       : vector_icons::kBackArrowChromeRefreshOldIcon,
+-                   features::IsRoundedIconsEnabled()
+-                       ? vector_icons::kArrowBackIcon
+-                       : kBackArrowTouchOldIcon);
++    SetVectorIcons(kAmigoBackIcon, kAmigoBackIcon);
+     SetTooltipText(l10n_util::GetStringUTF16(IDS_TOOLTIP_BACK));
+     GetViewAccessibility().SetName(l10n_util::GetStringUTF16(IDS_ACCNAME_BACK));
+     GetViewAccessibility().SetDescription(
+@@ -60,12 +55,7 @@ BackForwardButton::BackForwardButton(Direction direction,
+     SetProperty(views::kElementIdentifierKey, kToolbarBackButtonElementId);
+     set_menu_identifier(kToolbarBackButtonMenuElementId);
+   } else {
+-    SetVectorIcons(features::IsRoundedIconsEnabled()
+-                       ? vector_icons::kArrowForwardIcon
+-                       : vector_icons::kForwardArrowChromeRefreshOldIcon,
+-                   features::IsRoundedIconsEnabled()
+-                       ? vector_icons::kArrowForwardIcon
+-                       : kForwardArrowTouchOldIcon);
++    SetVectorIcons(kAmigoForwardIcon, kAmigoForwardIcon);
+     SetTooltipText(l10n_util::GetStringUTF16(IDS_TOOLTIP_FORWARD));
+     GetViewAccessibility().SetName(
+         l10n_util::GetStringUTF16(IDS_ACCNAME_FORWARD));
+diff --git a/chrome/browser/ui/views/toolbar/browser_app_menu_button.cc b/chrome/browser/ui/views/toolbar/browser_app_menu_button.cc
+index e0a1557c..7a3caa53 100644
+--- a/chrome/browser/ui/views/toolbar/browser_app_menu_button.cc
++++ b/chrome/browser/ui/views/toolbar/browser_app_menu_button.cc
+@@ -151,12 +151,7 @@ void BrowserAppMenuButton::UpdateThemeBasedState() {
+ }
+ 
+ void BrowserAppMenuButton::UpdateIcon() {
+-  const gfx::VectorIcon& icon =
+-      ui::TouchUiController::Get()->touch_ui()
+-          ? features::IsRoundedIconsEnabled() ? kMoreVertIcon
+-                                              : kBrowserToolsTouchOldIcon
+-      : features::IsRoundedIconsEnabled() ? kMoreVertIcon
+-                                          : kBrowserToolsChromeRefreshOldIcon;
++  const gfx::VectorIcon& icon = kAmigoMenuIcon;
+   const int icon_size = GetIconSize();
+ 
+   for (auto state : kButtonStates) {
+diff --git a/chrome/browser/ui/views/toolbar/home_button.cc b/chrome/browser/ui/views/toolbar/home_button.cc
+index ec175337..9844e246 100644
+--- a/chrome/browser/ui/views/toolbar/home_button.cc
++++ b/chrome/browser/ui/views/toolbar/home_button.cc
+@@ -152,11 +152,7 @@ HomeButton::HomeButton(BrowserWindowInterface* browser_window_interface,
+   SetProperty(views::kElementIdentifierKey, kToolbarHomeButtonElementId);
+   SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
+                            ui::EF_MIDDLE_MOUSE_BUTTON);
+-  SetVectorIcons(features::IsRoundedIconsEnabled()
+-                     ? kHomeIcon
+-                     : kNavigateHomeChromeRefreshOldIcon,
+-                 features::IsRoundedIconsEnabled() ? kHomeIcon
+-                                                   : kNavigateHomeTouchOldIcon);
++  SetVectorIcons(kAmigoHomeIcon, kAmigoHomeIcon);
+   SetTooltipText(l10n_util::GetStringUTF16(IDS_TOOLTIP_HOME));
+   GetViewAccessibility().SetName(l10n_util::GetStringUTF16(IDS_ACCNAME_HOME));
+   SetID(VIEW_ID_HOME_BUTTON);
+diff --git a/chrome/browser/ui/views/toolbar/reload_button.cc b/chrome/browser/ui/views/toolbar/reload_button.cc
+index c7476a80..86177b36 100644
+--- a/chrome/browser/ui/views/toolbar/reload_button.cc
++++ b/chrome/browser/ui/views/toolbar/reload_button.cc
+@@ -65,18 +65,10 @@ ReloadButton::ReloadButton(Profile* profile,
+       metrics_recorder_(
+           profile ? std::make_unique<WaapUIMetricsRecorder>(profile) : nullptr),
+       command_updater_(command_updater),
+-      reload_icon_(features::IsRoundedIconsEnabled()
+-                       ? vector_icons::kRefreshIcon
+-                       : vector_icons::kReloadChromeRefreshOldIcon),
+-      reload_touch_icon_(features::IsRoundedIconsEnabled()
+-                             ? vector_icons::kRefreshIcon
+-                             : kReloadTouchOldIcon),
+-      stop_icon_(features::IsRoundedIconsEnabled()
+-                     ? kCloseIcon
+-                     : kNavigateStopChromeRefreshOldIcon),
+-      stop_touch_icon_(features::IsRoundedIconsEnabled()
+-                           ? kCloseIcon
+-                           : kNavigateStopTouchOldIcon),
++      reload_icon_(kAmigoReloadIcon),
++      reload_touch_icon_(kAmigoReloadIcon),
++      stop_icon_(kAmigoStopIcon),
++      stop_touch_icon_(kAmigoStopIcon),
+       double_click_timer_delay_(views::GetDoubleClickInterval()),
+       mode_switch_timer_delay_(base::Milliseconds(1350)),
+       metrics_dispatcher_(metrics_dispatcher) {
