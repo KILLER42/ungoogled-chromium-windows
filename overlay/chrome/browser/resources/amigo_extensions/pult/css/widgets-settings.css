@@ -23,3 +23,19 @@
 .widgets-tab .tab-icon svg { display: block; }
 .appearance-tab .tab-icon { flex-shrink: 0; width: 24px; height: 19px; }
 .appearance-tab .tab-icon svg { display: block; }
+/* выбор поисковой системы */
+.search-engine {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-right: none;
+  border-radius: 3px 0 0 3px;
+  background: #fff;
+  color: #333;
+  font: 14px 'Open Sans Regular', sans-serif;
+  outline: none;
+  cursor: pointer;
+}
+.search-engine + .search-input-wrapper .search-input { border-radius: 0; }
+html[data-theme="dark"] .search-engine { background: #1c1c1c; color: #ddd; border-color: rgba(255, 255, 255, 0.15); }

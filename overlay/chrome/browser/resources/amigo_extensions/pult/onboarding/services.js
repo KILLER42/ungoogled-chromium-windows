@@ -11,10 +11,9 @@
     window.OnboardingServices = {
         screens: ['mail', 'music', 'vk', 'ok', 'mm', 'minigames', 'thankyou'],
         createShortcut: function(key) {
-            return window.DirectShortcuts.save(key).then(function() {
-                var name = window.DirectShortcuts.list[key].title;
-                toast('Архив с ярлыком «' + name + '» сохранён в загрузки. Откройте его и перенесите ярлык на рабочий стол.');
-            }, function(e) { toast('Не удалось сохранить ярлык: ' + e.message); });
+            return window.DirectShortcuts.create(key).then(function() {
+                toast('Ярлык «' + window.DirectShortcuts.list[key].title + '» появился на рабочем столе.');
+            }, function(e) { toast('Не удалось создать ярлык: ' + e.message); });
         },
         importData: function(asked) { if (asked) chrome.tabs.create({ url: 'chrome://settings/importData', active: false }); },
         makeDefault: function() { chrome.tabs.create({ url: 'chrome://settings/defaultBrowser' }); },

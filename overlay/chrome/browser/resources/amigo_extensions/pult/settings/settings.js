@@ -23,15 +23,13 @@ const pages = {
   },
   async shortcuts() {
     const note = h('p.muted');
-    return [h('section', h('h2', 'Ярлыки на рабочий стол'), h('p', 'Перетащите значок отсюда прямо на рабочий стол — получится ярлык сразу на сайт, без рекламных переходов. Или нажмите «Скачать ярлык»: он сохранится в ZIP-архиве, потому что Chromium не разрешает расширениям сохранять файлы ярлыков напрямую.'), note,
+    return [h('section', h('h2', 'Ярлыки на рабочий стол'), h('p', 'Нажмите «Создать ярлык» — он появится на рабочем столе со своим значком и откроет сайт в этом браузере, без рекламных переходов.'), note,
       h('div.icons', Object.entries(S.list).map(([k, s]) => {
-        const a = h('a', { href: s.url, title: 'Перетащите на рабочий стол', draggable: 'true', target: '_blank' }, h('img', { src: `../shortcuts/${k}.png`, alt: '', draggable: 'false' }), s.title);
-        a.addEventListener('dragstart', e => { e.dataTransfer.effectAllowed = 'copyLink'; });
+        const a = h('a', { href: s.url, title: s.url, target: '_blank' }, h('img', { src: `../shortcuts/${k}.png`, alt: '', draggable: 'false' }), s.title);
         return h('div.sc', a, h('small', s.url.replace(/^https:\/\/|\/$/g, '')), h('button', { onclick: async () => {
-          note.textContent = await S.save(k).then(r => `Сохранено: ${r.file}. Откройте архив и перенесите ярлык на рабочий стол.`, e => 'Не удалось сохранить: ' + e.message);
-        } }, 'Скачать ярлык'));
-      })), h('h3', 'Все сразу, со значками как в Амиго (Windows)'), h('p.muted', 'Скачайте архив, распакуйте и запустите install.cmd: он создаст шесть ярлыков на рабочем столе. Это обычный текстовый файл, его можно открыть в Блокноте и проверить.'),
-      h('button.primary', { onclick: async () => { note.textContent = await S.savePack().then(r => 'Сохранено: ' + r.file, e => 'Не удалось сохранить: ' + e.message); } }, 'Скачать pult-shortcuts.zip')),
+          note.textContent = await S.create(k).then(() => `Ярлык «${s.title}» создан на рабочем столе.`, e => 'Не удалось создать ярлык: ' + e.message);
+        } }, 'Создать ярлык'));
+      })), h('p', h('button.primary', { onclick: async () => { note.textContent = await S.createAll().then(() => 'Все шесть ярлыков созданы на рабочем столе.', e => 'Не удалось создать ярлыки: ' + e.message); } }, 'Создать все шесть'))),
     h('section', h('h2', 'Экран знакомства'), h('button', { onclick: () => { location.href = '../onboarding/index.html'; } }, 'Показать ещё раз'))];
   },
   async diag() {

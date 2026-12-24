@@ -988,6 +988,349 @@ new file mode 100644
 +}  // namespace amigo
 +
 +#endif  // CHROME_BROWSER_EXTENSIONS_AMIGO_FIREFOX_ADDON_INSTALLER_H_
+--- a/chrome/browser/extensions/api/BUILD.gn
++++ b/chrome/browser/extensions/api/BUILD.gn
+@@ -68,6 +68,7 @@ group("api_implementations") {
+   if (enable_extensions) {
+     # APIs supported on Win/Mac/Linux but NOT desktop Android go here.
+     public_deps += [
++      "//chrome/browser/extensions/api/amigo_private",
+       "//chrome/browser/extensions/api/autofill_private",
+       "//chrome/browser/extensions/api/braille_display_private",
+       "//chrome/browser/extensions/api/command_line_private",
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/extensions/api/amigo_private/BUILD.gn
+@@ -0,0 +1,27 @@
++# Copyright 2026 The ungoogled-chromium Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++import("//extensions/buildflags/buildflags.gni")
++
++assert(enable_extensions,
++       "Cannot depend on extensions because enable_extensions=false.")
++
++source_set("amigo_private") {
++  sources = [
++    "amigo_private_api.cc",
++    "amigo_private_api.h",
++  ]
++
++  deps = [
++    "//base",
++    "//chrome/browser/profiles:profile",
++    "//chrome/browser/resources/amigo_extensions:resources",
++    "//chrome/browser/search_engines",
++    "//chrome/common:constants",
++    "//chrome/common/extensions/api",
++    "//components/search_engines",
++    "//extensions/browser",
++    "//ui/base",
++  ]
++}
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/extensions/api/amigo_private/amigo_private_api.cc
+@@ -0,0 +1,245 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/extensions/api/amigo_private/amigo_private_api.h"
++
++#include <algorithm>
++#include <array>
++#include <optional>
++#include <string>
++#include <string_view>
++#include <utility>
++#include <vector>
++
++#include "base/base_paths.h"
++#include "base/containers/span.h"
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/functional/bind.h"
++#include "base/path_service.h"
++#include "base/strings/strcat.h"
++#include "base/strings/utf_string_conversions.h"
++#include "base/task/thread_pool.h"
++#include "build/build_config.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/search_engines/template_url_service_factory.h"
++#include "chrome/common/chrome_paths.h"
++#include "chrome/common/chrome_switches.h"
++#include "chrome/common/extensions/api/amigo_private.h"
++#include "chrome/common/pref_names.h"
++#include "chrome/grit/amigo_extensions_resources.h"
++#include "components/prefs/pref_service.h"
++#include "components/search_engines/choice_made_location.h"
++#include "components/search_engines/search_terms_data.h"
++#include "components/search_engines/template_url.h"
++#include "components/search_engines/template_url_service.h"
++#include "ui/base/resource/resource_bundle.h"
++
++#if BUILDFLAG(IS_WIN)
++#include "base/strings/strcat_win.h"
++#include "base/win/shortcut.h"
++#endif
++
++namespace extensions {
++
++namespace {
++
++struct Site {
++  const char* key;
++  const char16_t* title;
++  const char* url;
++  int icon_id;
++};
++
++constexpr auto kSites = std::to_array<Site>({
++    {"mail", u"Почта Mail.ru", "https://e.mail.ru/inbox/",
++     IDR_AMIGO_EXTENSIONS_PULT_SHORTCUTS_MAIL_ICO},
++    {"music", u"Музыка ВКонтакте", "https://vk.com/audio",
++     IDR_AMIGO_EXTENSIONS_PULT_SHORTCUTS_MUSIC_ICO},
++    {"vk", u"ВКонтакте", "https://vk.com/",
++     IDR_AMIGO_EXTENSIONS_PULT_SHORTCUTS_VK_ICO},
++    {"ok", u"Одноклассники", "https://ok.ru/",
++     IDR_AMIGO_EXTENSIONS_PULT_SHORTCUTS_OK_ICO},
++    {"mm", u"Мой Мир", "https://my.mail.ru/",
++     IDR_AMIGO_EXTENSIONS_PULT_SHORTCUTS_MM_ICO},
++    {"minigames", u"Игры Mail.ru", "https://games.mail.ru/",
++     IDR_AMIGO_EXTENSIONS_PULT_SHORTCUTS_MINIGAMES_ICO},
++});
++
++// The IDs of Google, Bing, Yandex and DuckDuckGo in prepopulated_engines.json.
++constexpr auto kSearchEngineIds = std::to_array<int>({1, 15, 3, 92});
++
++constexpr char16_t kQueryPlaceholder[] = u"AMIGOQUERY";
++
++#if BUILDFLAG(IS_WIN)
++// Returns whether `path` is a shortcut which opens `url` in this browser.
++bool IsOwnShortcut(const base::FilePath& path,
++                   const base::FilePath& chrome_exe,
++                   const std::wstring& url) {
++  base::win::ShortcutProperties properties;
++  return base::win::ResolveShortcutProperties(
++             path,
++             base::win::ShortcutProperties::PROPERTIES_TARGET |
++                 base::win::ShortcutProperties::PROPERTIES_ARGUMENTS,
++             &properties) &&
++         base::FilePath::CompareEqualIgnoreCase(properties.target.value(),
++                                                chrome_exe.value()) &&
++         properties.arguments.ends_with(url);
++}
++
++bool CreateSiteShortcut(const std::string& key,
++                        const std::u16string& title,
++                        const std::string& url,
++                        const std::string& icon,
++                        const base::FilePath& profile_name) {
++  base::FilePath desktop;
++  base::FilePath user_data_dir;
++  base::FilePath chrome_exe;
++  if (!base::PathService::Get(base::DIR_USER_DESKTOP, &desktop) ||
++      !base::PathService::Get(chrome::DIR_USER_DATA, &user_data_dir) ||
++      !base::PathService::Get(base::FILE_EXE, &chrome_exe)) {
++    return false;
++  }
++
++  // The icon has to stay on the disk for as long as the shortcut is there.
++  const base::FilePath icon_dir =
++      user_data_dir.Append(FILE_PATH_LITERAL("Site Shortcuts"));
++  const base::FilePath icon_path =
++      icon_dir.AppendASCII(base::StrCat({key, ".ico"}));
++  if (!base::CreateDirectory(icon_dir) || !base::WriteFile(icon_path, icon)) {
++    return false;
++  }
++
++  const std::wstring wide_url = base::UTF8ToWide(url);
++  base::FilePath path = desktop.Append(
++      base::StrCat({base::UTF16ToWide(title), FILE_PATH_LITERAL(".lnk")}));
++  // Keep a shortcut with the same name which was made by something else.
++  if (base::PathExists(path) && !IsOwnShortcut(path, chrome_exe, wide_url)) {
++    path = base::GetUniquePath(path);
++    if (path.empty()) {
++      return false;
++    }
++  }
++
++  base::win::ShortcutProperties properties;
++  properties.set_target(chrome_exe);
++  properties.set_working_dir(chrome_exe.DirName());
++  properties.set_arguments(
++      base::StrCat({L"--", base::ASCIIToWide(switches::kProfileDirectory),
++                    L"=\"", profile_name.value(), L"\" ", wide_url}));
++  properties.set_description(base::UTF16ToWide(title));
++  properties.set_icon(icon_path, 0);
++  return base::win::CreateOrUpdateShortcutLink(
++      path, properties, base::win::ShortcutOperation::kCreateAlways);
++}
++#endif  // BUILDFLAG(IS_WIN)
++
++TemplateURLService* GetTemplateURLService(
++    content::BrowserContext* browser_context) {
++  return TemplateURLServiceFactory::GetForProfile(
++      Profile::FromBrowserContext(browser_context));
++}
++
++}  // namespace
++
++ExtensionFunction::ResponseAction AmigoPrivateCreateShortcutFunction::Run() {
++  std::optional<api::amigo_private::CreateShortcut::Params> params =
++      api::amigo_private::CreateShortcut::Params::Create(args());
++  EXTENSION_FUNCTION_VALIDATE(params);
++
++  const auto site = std::ranges::find_if(
++      kSites, [&](const Site& item) { return params->site == item.key; });
++  EXTENSION_FUNCTION_VALIDATE(site != kSites.end());
++
++#if BUILDFLAG(IS_WIN)
++  // Creating a shortcut uses COM.
++  base::ThreadPool::CreateCOMSTATaskRunner(
++      {base::MayBlock(), base::TaskPriority::USER_VISIBLE})
++      ->PostTaskAndReplyWithResult(
++          FROM_HERE,
++          base::BindOnce(
++              &CreateSiteShortcut, std::string(site->key),
++              std::u16string(site->title), std::string(site->url),
++              ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
++                  site->icon_id),
++              Profile::FromBrowserContext(browser_context())
++                  ->GetOriginalProfile()
++                  ->GetPath()
++                  .BaseName()),
++          base::BindOnce(&AmigoPrivateCreateShortcutFunction::OnShortcutCreated,
++                         this));
++  return RespondLater();
++#else
++  return RespondNow(Error("Shortcuts are supported on Windows only."));
++#endif
++}
++
++void AmigoPrivateCreateShortcutFunction::OnShortcutCreated(bool success) {
++  Respond(success ? NoArguments()
++                  : Error("Windows did not allow to create the shortcut."));
++}
++
++ExtensionFunction::ResponseAction AmigoPrivateGetSearchEnginesFunction::Run() {
++  TemplateURLService* service = GetTemplateURLService(browser_context());
++  if (!service) {
++    return RespondNow(Error("Search engines are not available."));
++  }
++  const SearchTermsData& data = service->search_terms_data();
++  const TemplateURL* default_engine = service->GetDefaultSearchProvider();
++  const bool suggest_enabled = Profile::FromBrowserContext(browser_context())
++                                   ->GetPrefs()
++                                   ->GetBoolean(prefs::kSearchSuggestEnabled);
++
++  std::vector<const TemplateURL*> engines;
++  const TemplateURLService::TemplateURLVector all = service->GetTemplateURLs();
++  for (int id : kSearchEngineIds) {
++    const auto it = std::ranges::find_if(all, [&](const TemplateURL* engine) {
++      return engine->prepopulate_id() == id;
++    });
++    if (it != all.end()) {
++      engines.push_back(*it);
++    }
++  }
++  if (default_engine && !std::ranges::contains(engines, default_engine)) {
++    engines.push_back(default_engine);
++  }
++
++  const TemplateURLRef::SearchTermsArgs query{
++      std::u16string(kQueryPlaceholder)};
++  std::vector<api::amigo_private::SearchEngine> result;
++  for (const TemplateURL* engine : engines) {
++    api::amigo_private::SearchEngine item;
++    item.name = base::UTF16ToUTF8(engine->short_name());
++    item.keyword = base::UTF16ToUTF8(engine->keyword());
++    item.search_url = engine->url_ref().ReplaceSearchTerms(query, data);
++    if (suggest_enabled && !engine->suggestions_url().empty() &&
++        engine->suggestions_url_ref().IsValid(data)) {
++      item.suggest_url =
++          engine->suggestions_url_ref().ReplaceSearchTerms(query, data);
++    }
++    item.is_default = engine == default_engine;
++    result.push_back(std::move(item));
++  }
++  return RespondNow(ArgumentList(
++      api::amigo_private::GetSearchEngines::Results::Create(result)));
++}
++
++ExtensionFunction::ResponseAction AmigoPrivateSetSearchEngineFunction::Run() {
++  std::optional<api::amigo_private::SetSearchEngine::Params> params =
++      api::amigo_private::SetSearchEngine::Params::Create(args());
++  EXTENSION_FUNCTION_VALIDATE(params);
++
++  TemplateURLService* service = GetTemplateURLService(browser_context());
++  TemplateURL* engine = service ? service->GetTemplateURLForKeyword(
++                                      base::UTF8ToUTF16(params->keyword))
++                                : nullptr;
++  if (!engine || !service->CanMakeDefault(engine)) {
++    return RespondNow(Error("The search engine can't be the default one."));
++  }
++  service->SetUserSelectedDefaultSearchProvider(
++      engine, search_engines::ChoiceMadeLocation::kSearchSettings);
++  return RespondNow(NoArguments());
++}
++
++}  // namespace extensions
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/extensions/api/amigo_private/amigo_private_api.h
+@@ -0,0 +1,49 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_EXTENSIONS_API_AMIGO_PRIVATE_AMIGO_PRIVATE_API_H_
++#define CHROME_BROWSER_EXTENSIONS_API_AMIGO_PRIVATE_AMIGO_PRIVATE_API_H_
++
++#include "extensions/browser/extension_function.h"
++
++namespace extensions {
++
++// Creates a shortcut with the icon of a site on the desktop. The sites and the
++// icons are built into the browser, so a page can't choose the command line.
++class AmigoPrivateCreateShortcutFunction : public ExtensionFunction {
++  DECLARE_EXTENSION_FUNCTION("amigoPrivate.createShortcut", UNKNOWN)
++
++ protected:
++  ~AmigoPrivateCreateShortcutFunction() override = default;
++
++  // ExtensionFunction:
++  ResponseAction Run() override;
++
++ private:
++  void OnShortcutCreated(bool success);
++};
++
++class AmigoPrivateGetSearchEnginesFunction : public ExtensionFunction {
++  DECLARE_EXTENSION_FUNCTION("amigoPrivate.getSearchEngines", UNKNOWN)
++
++ protected:
++  ~AmigoPrivateGetSearchEnginesFunction() override = default;
++
++  // ExtensionFunction:
++  ResponseAction Run() override;
++};
++
++class AmigoPrivateSetSearchEngineFunction : public ExtensionFunction {
++  DECLARE_EXTENSION_FUNCTION("amigoPrivate.setSearchEngine", UNKNOWN)
++
++ protected:
++  ~AmigoPrivateSetSearchEngineFunction() override = default;
++
++  // ExtensionFunction:
++  ResponseAction Run() override;
++};
++
++}  // namespace extensions
++
++#endif  // CHROME_BROWSER_EXTENSIONS_API_AMIGO_PRIVATE_AMIGO_PRIVATE_API_H_
 --- a/chrome/browser/extensions/chrome_component_extension_resource_manager.cc
 +++ b/chrome/browser/extensions/chrome_component_extension_resource_manager.cc
 @@ -18,6 +18,7 @@
@@ -1116,6 +1459,17 @@ new file mode 100644
  #else
  #error Unknown branding
  #endif
+--- a/chrome/browser/profiles/profile.cc
++++ b/chrome/browser/profiles/profile.cc
+@@ -332,7 +332,7 @@ const char Profile::kProfileKey[] = "__PROFILE__";
+ void Profile::RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterBooleanPref(
+       prefs::kSearchSuggestEnabled,
+-      false,
++      true,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+ #if BUILDFLAG(IS_ANDROID)
+   registry->RegisterStringPref(
 --- a/chrome/browser/resources/BUILD.gn
 +++ b/chrome/browser/resources/BUILD.gn
 @@ -49,6 +49,7 @@ group("resources") {
@@ -3157,6 +3511,137 @@ new file mode 100644
          "//chrome/browser/resources/contextual_tasks/extension:resources",
          "//chrome/browser/resources/extensions:resources",
          "//chrome/browser/resources/omnibox_internals/aim_eligibility_extension:resources",
+--- a/chrome/common/extensions/api/_api_features.json
++++ b/chrome/common/extensions/api/_api_features.json
+@@ -262,6 +262,10 @@
+     // true.
+     "requires_delegated_availability_check": true
+   }],
++  "amigoPrivate": {
++    "dependencies": ["permission:amigoPrivate"],
++    "contexts": ["privileged_extension"]
++  },
+   "commandLinePrivate": {
+     "dependencies": ["permission:commandLinePrivate"],
+     "contexts": ["privileged_extension"]
+--- a/chrome/common/extensions/api/_permission_features.json
++++ b/chrome/common/extensions/api/_permission_features.json
+@@ -145,6 +145,12 @@
+       "extension", "legacy_packaged_app", "hosted_app", "platform_app"
+     ]
+   },
++  "amigoPrivate": {
++    "channel": "stable",
++    "extension_types": ["extension"],
++    "location": "component",
++    "platforms": ["chromeos", "linux", "mac", "win"]
++  },
+   "commandLinePrivate": {
+     "channel": "stable",
+     "extension_types": ["extension", "legacy_packaged_app", "platform_app"],
+new file mode 100644
+--- /dev/null
++++ b/chrome/common/extensions/api/amigo_private.json
+@@ -0,0 +1,78 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++[
++  {
++    "namespace": "amigoPrivate",
++    "description": "none",
++    "types": [
++      {
++        "id": "SearchEngine",
++        "type": "object",
++        "properties": {
++          "name": {"type": "string"},
++          "keyword": {"type": "string"},
++          "searchUrl": {
++            "type": "string",
++            "description": "The URL of the results page for the query \"AMIGOQUERY\"."
++          },
++          "suggestUrl": {
++            "type": "string",
++            "description": "The URL of the suggestions for the query \"AMIGOQUERY\". Empty if there are none or if they are turned off."
++          },
++          "isDefault": {"type": "boolean"}
++        }
++      }
++    ],
++    "functions": [
++      {
++        "name": "createShortcut",
++        "type": "function",
++        "description": "Creates a shortcut on the desktop which opens a site in this browser.",
++        "parameters": [
++          {
++            "name": "site",
++            "type": "string",
++            "description": "The key of one of the known sites."
++          }
++        ],
++        "returns_async": {
++          "name": "callback",
++          "parameters": []
++        }
++      },
++      {
++        "name": "getSearchEngines",
++        "type": "function",
++        "description": "Returns the main search engines and the default one.",
++        "parameters": [],
++        "returns_async": {
++          "name": "callback",
++          "parameters": [
++            {
++              "name": "engines",
++              "type": "array",
++              "items": {"$ref": "SearchEngine"}
++            }
++          ]
++        }
++      },
++      {
++        "name": "setSearchEngine",
++        "type": "function",
++        "description": "Makes one of the engines from getSearchEngines() the default one.",
++        "parameters": [
++          {
++            "name": "keyword",
++            "type": "string"
++          }
++        ],
++        "returns_async": {
++          "name": "callback",
++          "parameters": []
++        }
++      }
++    ]
++  }
++]
+--- a/chrome/common/extensions/api/api_sources.gni
++++ b/chrome/common/extensions/api/api_sources.gni
+@@ -76,6 +76,7 @@ if (enable_extensions) {
+     "proxy_override_rules_private.json",
+   ]
+   schema_sources_ += [
++    "amigo_private.json",
+     "autofill_private.idl",
+     "bookmark_manager_private.json",
+     "braille_display_private.webidl",
+--- a/chrome/common/extensions/permissions/chrome_api_permissions.cc
++++ b/chrome/common/extensions/permissions/chrome_api_permissions.cc
+@@ -135,6 +135,8 @@ constexpr APIPermissionInfo::InitInfo permissions_to_register[] = {
+     // Register private permissions.
+     {APIPermissionID::kActivityLogPrivate, "activityLogPrivate",
+      APIPermissionInfo::kFlagCannotBeOptional},
++    {APIPermissionID::kAmigoPrivate, "amigoPrivate",
++     APIPermissionInfo::kFlagCannotBeOptional},
+     {APIPermissionID::kAutofillPrivate, "autofillPrivate",
+      APIPermissionInfo::kFlagCannotBeOptional},
+     {APIPermissionID::kChromeosInfoPrivate, "chromeosInfoPrivate",
 --- a/chrome/install_static/chromium_install_modes.h
 +++ b/chrome/install_static/chromium_install_modes.h
 @@ -21,7 +21,7 @@ inline constexpr wchar_t kCompanyPathName[] = L"";
@@ -3666,6 +4151,16 @@ new file mode 100644
    // If this is an NTP override extension, add the NTP override permission.
    if (manifest_keys.chrome_url_overrides->newtab) {
      PermissionsParser::AddAPIPermission(
+--- a/extensions/common/mojom/api_permission_id.mojom
++++ b/extensions/common/mojom/api_permission_id.mojom
+@@ -300,6 +300,7 @@ enum APIPermissionID {
+   kPublicSuffix = 273,
+   kEnterpriseWebrtc = 274,
+   kMimeTypesHandlerPdf = 275,
++  kAmigoPrivate = 276,
+ 
+   // Add new entries at the end of the enum and be sure to update the
+   // "ExtensionPermission3" enum in
 --- a/tools/grit/grit/node/message.py
 +++ b/tools/grit/grit/node/message.py
 @@ -16,7 +16,12 @@ from grit import util

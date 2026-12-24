@@ -3609,6 +3609,17 @@ function SearchInput($rootScope, $element, $timeout, $window, overlayService, ke
         this.chooseSuggest({ index: this.suggests.selectedIndex });
     };
 
+    this.engines = () => window.AmigoSearch.engines();
+    this.engine = () => window.AmigoSearch.current();
+    this.engineKeyword = this.engine().keyword;
+    this.selectEngine = () => {
+        window.AmigoSearch.select(this.engineKeyword);
+    };
+    window.AmigoSearch.onChange(() => {
+        this.engineKeyword = this.engine().keyword;
+        $rootScope.$evalAsync();
+    });
+
     this.isEmptyQuery = () => {
         return this.query === '';
     };
@@ -3658,10 +3669,14 @@ function SearchInput($rootScope, $element, $timeout, $window, overlayService, ke
 
 module.exports = {
     template: `
-        <form class="search-form" method="get" action="https://www.google.com/search" name="searchForm" ng-class="{'form-shadow': vm.formInfo.focused, 'focused': vm.formInfo.focused}">
+        <form class="search-form" name="searchForm" ng-class="{'form-shadow': vm.formInfo.focused, 'focused': vm.formInfo.focused}">
+            <select class="search-engine" title="Поисковая система" ng-if="vm.engines().length > 1"
+                    ng-click="$event.stopPropagation()" ng-model="vm.engineKeyword"
+                    ng-options="e.keyword as e.name for e in vm.engines()"
+                    ng-change="vm.selectEngine()"></select>
             <div class="search-input-wrapper">
                 <input class="search-input" id="q" name="q" type="search" autocomplete="off"
-                       mutable-placeholder="focused ? '' : 'Поиск в Google'"
+                       mutable-placeholder="focused ? '' : 'Поиск в ' + vm.engine().name"
                        ng-model="vm.query"
                        custom-paste
                        press-enter
@@ -9619,7 +9634,7 @@ module.exports = /*@ngInject*/ ["$q", "specificValues", function($q, specificVal
         }
 
         getUrl() {
-            return 'https://www.google.com/search?' + this.getParams();
+            return window.AmigoSearch.searchUrl(this._text);
         }
 
     }
@@ -11364,20 +11379,13 @@ module.exports = /*@ngInject*/ ["Suggest", "SiteSuggest", function(Suggest, Site
 "178":[function(require,module,exports){
 "use strict";
 
-// Search suggestions from Google (the only remote service the extension talks to on its own).
+// Search suggestions from the default search engine of the browser.
 // Response is converted to the format the rest of the app used for the old suggests server:
 // { items: [ { textMarked } ], sites: [ { text, desc, link, golink } ] }
 module.exports = /*@ngInject*/ ["$http", "$q", "$timeout", function($http, $q, $timeout) {
     // Запрос уходит через 150 мс после последнего нажатия; незавершённый прошлый — отменяется
     var DEBOUNCE = 150;
     var pending = null;
-
-    var SUGGEST_URL = 'https://suggestqueries.google.com/complete/search';
-
-    function getLanguage() {
-        var lang = (navigator.language || 'ru').split('-')[0];
-        return lang || 'ru';
-    }
 
     function convert(data) {
         var result = { items: [ ], sites: [ ] };
@@ -11430,16 +11438,12 @@ module.exports = /*@ngInject*/ ["$http", "$q", "$timeout", function($http, $q, $
     };
 
     function send(query, cancelPromise) {
+            var url = window.AmigoSearch.suggestUrl(query);
+            // Подсказки выключены в настройках браузера или их нет у поисковой системы
+            if (!url) return $q.when({ items: [ ], sites: [ ] });
             return $http({
                 method: 'GET',
-                url: SUGGEST_URL,
-                params: {
-                    client: 'chrome',
-                    hl: getLanguage(),
-                    ie: 'utf-8',
-                    oe: 'utf-8',
-                    q: query
-                },
+                url: url,
                 withCredentials: false,
                 timeout: cancelPromise
             }).then(function(response) {
