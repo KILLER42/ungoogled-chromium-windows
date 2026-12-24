@@ -1,0 +1,253 @@
+diff --git a/dist-ext/update.xml b/dist-ext/update.xml
+index b4df766..60321dd 100644
+--- a/dist-ext/update.xml
++++ b/dist-ext/update.xml
+@@ -1,6 +1,6 @@
+ <?xml version='1.0' encoding='UTF-8'?>
+ <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
+-  <app appid='dnioaagdjgpcokckfpokpndoblenmfcg'>
++  <app appid='EXTENSION_ID'>
+     <updatecheck codebase='https://github.com/ilyhalight/voice-over-translation/releases/latest/download/vot-extension-chrome.zip' version='1.12.10' />
+   </app>
+ </gupdate>
+diff --git a/src/components/Settings/SettingsMiscSection.tsx b/src/components/Settings/SettingsMiscSection.tsx
+index 2766ae8..f9f6c68 100644
+--- a/src/components/Settings/SettingsMiscSection.tsx
++++ b/src/components/Settings/SettingsMiscSection.tsx
+@@ -37,15 +37,6 @@ export function SettingsMiscSection(
+           finalProps.onChangeTranslateAPIErrors?.(checked);
+         }}
+       />
+-      <Switch
+-        heading={t("sendErrorReports")}
+-        description={t("sendErrorReportsDescription")}
+-        checked={settings.sendErrorReports}
+-        onChange={(checked) => {
+-          setSettings("sendErrorReports", checked);
+-          finalProps.onChangeSendErrorReports?.(checked);
+-        }}
+-      />
+       <Switch
+         heading={t("VOTNewAudioPlayer")}
+         description={
+diff --git a/src/entrypoints/background.ts b/src/entrypoints/background.ts
+index 5735615..ccbfe95 100644
+--- a/src/entrypoints/background.ts
++++ b/src/entrypoints/background.ts
+@@ -4,14 +4,12 @@ import { preseedDnrRules } from "../extension/background/dnr-rules";
+ import { registerBackgroundNotifications } from "../extension/background/notifications";
+ import { registerContentScriptReinjection } from "../extension/background/reinject";
+ import { registerBackgroundStorageBridge } from "../extension/background/storage-bridge";
+-import { registerBackgroundTelemetryConsent } from "../extension/background/telemetry-guard";
+ import { registerXhrPortListener } from "../extension/background/xhr-handler";
+ 
+ export default defineBackground({
+   type: "module",
+   main() {
+     registerBackgroundStorageBridge();
+-    registerBackgroundTelemetryConsent();
+     registerBackgroundNotifications();
+     registerXhrPortListener();
+     registerContentScriptReinjection();
+diff --git a/src/extension/background/xhr-handler.ts b/src/extension/background/xhr-handler.ts
+index 7582be0..6b021b4 100644
+--- a/src/extension/background/xhr-handler.ts
++++ b/src/extension/background/xhr-handler.ts
+@@ -22,7 +22,6 @@ import {
+   ensureDnrStripRuleForGooglevideo,
+   isForbiddenToSetViaFetch,
+ } from "./dnr-rules";
+-import { isTelemetryBlocked } from "./telemetry-guard";
+ 
+ type XhrStartMessage = {
+   type: "start";
+@@ -541,10 +540,6 @@ export function registerXhrPortListener(): void {
+           : "follow";
+ 
+       try {
+-        if (await isTelemetryBlocked(url)) {
+-          throw new Error("Blocked: data collection is not permitted");
+-        }
+-
+         try {
+           await ensureDnrStripRuleForGooglevideo(url, forbiddenHeaders);
+           await ensureDnrOriginStripRuleForYoutubei(url, forbiddenHeaders);
+diff --git a/src/headers.json b/src/headers.json
+index e63d750..f233728 100644
+--- a/src/headers.json
++++ b/src/headers.json
+@@ -219,7 +219,6 @@
+     "fonts.googleapis.com",
+     "vtrans.eu.cc",
+     "vot-worker.vtrans.eu.cc",
+-    "ingest.nirel.cc",
+     "kinopoisk.ru",
+     "api.bilibili.com"
+   ]
+diff --git a/src/modules/telemetry/client.ts b/src/modules/telemetry/client.ts
+index 557bf47..d56535f 100644
+--- a/src/modules/telemetry/client.ts
++++ b/src/modules/telemetry/client.ts
+@@ -1,87 +1,9 @@
+-import logger from "#utils/logger.ts";
+-import { browserInfo } from "../../utils/browserInfo";
+-import { GM_fetch, getGMInfo, setGmFetchFailureHandler } from "../../utils/gm";
+-import { isIframe } from "../../utils/iframeConnector";
+-import { votStorage } from "../../utils/storage";
+-import { getDefaultSendErrorReports } from "./consent";
+-import type { EnvironmentInfo } from "./context";
+-import { readDebugIdRegistry } from "./debug-ids";
+-import {
+-  buildAuthHeader,
+-  buildEnvelope,
+-  ENVELOPE_URL,
+-  type SentryEvent,
+-} from "./event";
+-import {
+-  type CaptureOptions,
+-  createGmFetchFailureHandler,
+-  createReporter,
+-  type RuntimeInfo,
+-} from "./reporter";
++import type { CaptureOptions } from "./reporter";
+ 
+ export type { CaptureOptions };
+ 
+-function isInIframe(): boolean {
+-  try {
+-    return isIframe();
+-  } catch {
+-    return true;
+-  }
+-}
+-
+-function getEnvironmentInfo(): EnvironmentInfo {
+-  const gmInfo = getGMInfo();
+-  const isExtensionBuild =
+-    VOT_BUILD_VARIANT === "chrome" || VOT_BUILD_VARIANT === "firefox";
+-
+-  return {
+-    build: VOT_BUILD_VARIANT,
+-    host: globalThis.location.hostname,
+-    inIframe: isInIframe(),
+-    browser: browserInfo.browser,
+-    os: browserInfo.os,
+-    scriptHandler: gmInfo?.scriptHandler,
+-    scriptHandlerVersion: isExtensionBuild ? undefined : gmInfo?.version,
+-  };
+-}
+-
+-function getRuntimeInfo(): RuntimeInfo {
+-  return {
+-    version: VOT_VERSION,
+-    environment: REPO_BRANCH,
+-    env: getEnvironmentInfo(),
+-    debugIds: readDebugIdRegistry(),
+-  };
+-}
+-
+-async function sendEvent(event: SentryEvent): Promise<void> {
+-  await GM_fetch(ENVELOPE_URL, {
+-    method: "POST",
+-    headers: {
+-      "Content-Type": "application/x-sentry-envelope",
+-      "X-Sentry-Auth": buildAuthHeader(VOT_VERSION),
+-    },
+-    body: buildEnvelope(event),
+-    forceGmXhr: true,
+-    timeout: 10_000,
+-  });
+-}
+-
+-const report = createReporter({
+-  isEnabled: async () =>
+-    votStorage.get("sendErrorReports", await getDefaultSendErrorReports()),
+-  getRuntimeInfo,
+-  send: sendEvent,
+-});
+-
+-/** Fire-and-forget: never throws and never reports its own failures. */
++/** Error reports are removed from this build: nothing is collected or sent. */
+ export function captureException(
+-  error: unknown,
+-  options: CaptureOptions,
+-): void {
+-  report(error, options).catch((err) => {
+-    logger.info("[telemetry] failed to report error", err);
+-  });
+-}
+-
+-setGmFetchFailureHandler(createGmFetchFailureHandler(captureException));
++  _error: unknown,
++  _options: CaptureOptions,
++): void {}
+diff --git a/src/modules/telemetry/consent.ts b/src/modules/telemetry/consent.ts
+index 8346aec..5000629 100644
+--- a/src/modules/telemetry/consent.ts
++++ b/src/modules/telemetry/consent.ts
+@@ -1,16 +1,3 @@
+-import { requestTelemetryConsent } from "../../extension/telemetry-consent";
+-
+ export async function getDefaultSendErrorReports(): Promise<boolean> {
+-  if (
+-    typeof VOT_BUILD_VARIANT === "undefined" ||
+-    VOT_BUILD_VARIANT !== "firefox"
+-  ) {
+-    return true;
+-  }
+-
+-  try {
+-    return await requestTelemetryConsent();
+-  } catch {
+-    return false;
+-  }
++  return false;
+ }
+diff --git a/src/stores/settings.ts b/src/stores/settings.ts
+index f9f73e8..0b79da1 100644
+--- a/src/stores/settings.ts
++++ b/src/stores/settings.ts
+@@ -82,8 +82,7 @@ export type SettingsStore = {
+ 
+ export function createDefaultSettings(
+   audioContextSupported = false,
+-  sendErrorReports = typeof VOT_BUILD_VARIANT === "undefined" ||
+-    VOT_BUILD_VARIANT !== "firefox",
++  sendErrorReports = false,
+ ): SettingsStore {
+   return {
+     // menu
+diff --git a/wxt.config.ts b/wxt.config.ts
+index aeb5c41..5137564 100644
+--- a/wxt.config.ts
++++ b/wxt.config.ts
+@@ -1,6 +1,5 @@
+ import { defineConfig } from "wxt";
+ import headers from "./src/headers.json";
+-import { debugIdPlugin } from "./vite/lib/debug-id";
+ import { buildDefine, getBuildConfig, resolveDebugMode } from "./vite/lib/env";
+ import {
+   getFirefoxSpecificSettings,
+@@ -113,13 +112,6 @@ export default defineConfig({
+       cacheDir: viteCacheDir(`wxt-${env.browser}-${env.mode}`),
+       plugins: [
+         ...sharedVitePlugins,
+-        debugIdPlugin({
+-          variant: env.browser === "firefox" ? "firefox" : "chrome",
+-          // Only content scripts report errors through telemetry.
+-          registerChunk: ({ facadeModuleId }) =>
+-            !facadeModuleId?.includes("/entrypoints/background"),
+-          sourcemapDir: debug ? undefined : SOURCEMAP_DIR,
+-        }),
+       ],
+       resolve: {
+         alias: sharedResolveAlias,
+@@ -141,7 +133,7 @@ export default defineConfig({
+         reportCompressedSize: false,
+         chunkSizeWarningLimit: 700,
+         minify: debug ? false : "oxc",
+-        sourcemap: debug ? "inline" : "hidden",
++        sourcemap: debug ? "inline" : false,
+       },
+     };
+   },

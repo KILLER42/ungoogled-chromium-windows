@@ -37,6 +37,8 @@ amigo_extension_files = [
   "music/resources/f4769f9bdb7466be65088239c12046d1.eot",
   "music/resources/fa2772327f55d8198301fdb8bcfc8158.woff",
   "music/resources/index.css",
+  "preinstalled/ublock.zip",
+  "preinstalled/vot.zip",
   "pult/bookmarks/css/main.css",
   "pult/bookmarks/fonts/OpenSans-Bold.woff2",
   "pult/bookmarks/fonts/OpenSans-Light.woff2",

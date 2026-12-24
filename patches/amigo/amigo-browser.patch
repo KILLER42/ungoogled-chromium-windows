@@ -469,16 +469,18 @@ new file mode 100644
    }
 --- a/chrome/browser/extensions/BUILD.gn
 +++ b/chrome/browser/extensions/BUILD.gn
-@@ -62,6 +62,8 @@ source_set("extensions") {
+@@ -62,6 +62,10 @@ source_set("extensions") {
      "activity_log/database_string_table.h",
      "activity_log/fullstream_ui_policy.cc",
      "activity_log/fullstream_ui_policy.h",
++    "amigo/extension_preinstaller.cc",
++    "amigo/extension_preinstaller.h",
 +    "amigo/firefox_addon_installer.cc",
 +    "amigo/firefox_addon_installer.h",
      "api/bookmarks/bookmarks_api.cc",
      "api/bookmarks/bookmarks_api.h",
      "api/bookmarks/bookmarks_api_watcher.cc",
-@@ -541,6 +543,7 @@ source_set("extensions") {
+@@ -541,6 +545,7 @@ source_set("extensions") {
      "//chrome/browser/renderer_host",
      "//chrome/browser/resource_coordinator:utils",
      "//chrome/browser/resources:component_extension_resources",
@@ -486,6 +488,222 @@ new file mode 100644
      "//chrome/browser/resources/contextual_tasks/extension:resources",
      "//chrome/browser/resources/omnibox_internals/aim_eligibility_extension:resources",
      "//chrome/browser/safe_browsing",
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/extensions/amigo/extension_preinstaller.cc
+@@ -0,0 +1,181 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/extensions/amigo/extension_preinstaller.h"
++
++#include <array>
++#include <memory>
++#include <optional>
++#include <string>
++#include <utility>
++
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/files/scoped_temp_dir.h"
++#include "base/functional/bind.h"
++#include "base/logging.h"
++#include "base/memory/weak_ptr.h"
++#include "base/version.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/grit/amigo_extensions_resources.h"
++#include "components/pref_registry/pref_registry_syncable.h"
++#include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
++#include "extensions/browser/crx_installer.h"
++#include "extensions/browser/extension_file_task_runner.h"
++#include "extensions/browser/extension_registry.h"
++#include "extensions/browser/install/crx_install_error.h"
++#include "extensions/browser/zipfile_installer.h"
++#include "extensions/common/amigo_extension_ids.h"
++#include "extensions/common/extension.h"
++#include "ui/base/resource/resource_bundle.h"
++
++namespace amigo {
++
++namespace {
++
++// ID of an extension -> its version that was installed by the browser.
++constexpr char kPreinstalledVersionsPref[] = "amigo.preinstalled_versions";
++
++struct PreinstalledExtension {
++  const char* id;
++  const char* version;
++  const char* public_key;
++  int zip_id;
++};
++
++constexpr auto kExtensions = std::to_array<PreinstalledExtension>({
++    {kUBlockExtensionId, "1.78.2",
++     "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAk+FrJ5bztS7WwMAFCzBCwiPS3j0S"
++     "1l2PKzMKFNbrHvHZYm/WtcFhfIo1YDIiXogOEqSPBMz4QjtdgFhLPHSXwkLk6ac39QfziWT2"
++     "tBcw15Zh0jdc6UDQzMtxr1sclYbUprOgNSzoRzAyr9h1Y0shz3nXazJXJF7E1OFUv/A1GmXI"
++     "y2UgXlF4xFDDKjFxnS5FNBO1Uqfl0gvDe2LWZZGBkkleBH551eWKydt4iYKwVDuiw6BaBR41"
++     "05OUyfkesjsCM7Qg2MBGYXwWnoPLOPCFWgBNuCb86BxkEDm03UpaPR3MNBWRbq/rqH7ESduk"
++     "a3zf8y4sd0Pg4DtNme2fThg1OwIDAQAB",
++     IDR_AMIGO_EXTENSIONS_PREINSTALLED_UBLOCK_ZIP},
++    {kVoiceOverExtensionId, "1.12.10",
++     "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArxrnkjCtesKHKMlil0s9Jfygw800"
++     "dYhpcruX32T4Ag1cOVv1wcQdXJD3nWWO/4aw1u0rc3pDWYzMGXd9CgjnVKlMHofP2htUDbls"
++     "UFEZCLEptzcj6vi8wGp4Wro8yUj6w6I253dJY0C5rvZ10vfI3qiDsLxYjMbkbsFE+TWfnTWQ"
++     "Ifq/NYSOon2YGgMgAQ+w3XomvAL0ogGHEfdBDmQQI0DRDxgz4Mijc8mRSHuaJrNqft9V4rdY"
++     "AoUeHQ9jlucOID4levOGKtg+V8dsGsBM2tiWBJo+bSmOa7reG10QOMmhBqYjMmAyvvF2/0PL"
++     "EZXbiSMUpnUaNt15xKEhlgt9SwIDAQAB",
++     IDR_AMIGO_EXTENSIONS_PREINSTALLED_VOT_ZIP},
++});
++
++void DeleteTempDir(std::unique_ptr<base::ScopedTempDir> temp_dir) {
++  extensions::GetExtensionFileTaskRunner()->DeleteSoon(FROM_HERE,
++                                                       std::move(temp_dir));
++}
++
++void OnInstalled(base::WeakPtr<Profile> profile,
++                 const PreinstalledExtension* extension,
++                 std::unique_ptr<base::ScopedTempDir> temp_dir,
++                 const std::optional<extensions::CrxInstallError>& error) {
++  DeleteTempDir(std::move(temp_dir));
++  if (error) {
++    // The next start of the browser tries again.
++    LOG(ERROR) << "Could not install " << extension->id << ": "
++               << error->message();
++    return;
++  }
++  if (profile) {
++    ScopedDictPrefUpdate(profile->GetPrefs(), kPreinstalledVersionsPref)
++        ->Set(extension->id, extension->version);
++  }
++}
++
++void OnUnzipped(base::WeakPtr<Profile> profile,
++                const PreinstalledExtension* extension,
++                std::unique_ptr<base::ScopedTempDir> temp_dir,
++                const base::FilePath& zip_file,
++                const base::FilePath& unzip_dir,
++                const std::string& error) {
++  if (!profile || !error.empty()) {
++    LOG_IF(ERROR, !error.empty())
++        << "Could not unpack " << extension->id << ": " << error;
++    DeleteTempDir(std::move(temp_dir));
++    return;
++  }
++  scoped_refptr<extensions::CrxInstaller> installer =
++      extensions::CrxInstaller::CreateSilent(profile.get());
++  installer->set_allow_silent_install(true);
++  installer->set_expected_id(extension->id);
++  installer->AddInstallerCallback(
++      base::BindOnce(&OnInstalled, profile, extension, std::move(temp_dir)));
++  installer->InstallUnpackedCrx(extension->id, extension->public_key,
++                                unzip_dir);
++}
++
++std::unique_ptr<base::ScopedTempDir> WriteZip(const std::string& zip) {
++  auto temp_dir = std::make_unique<base::ScopedTempDir>();
++  if (!temp_dir->CreateUniqueTempDir() ||
++      !base::CreateDirectory(
++          temp_dir->GetPath().Append(FILE_PATH_LITERAL("extension"))) ||
++      !base::WriteFile(
++          temp_dir->GetPath().Append(FILE_PATH_LITERAL("extension.zip")),
++          zip)) {
++    return nullptr;
++  }
++  return temp_dir;
++}
++
++void OnZipWritten(base::WeakPtr<Profile> profile,
++                  const PreinstalledExtension* extension,
++                  std::unique_ptr<base::ScopedTempDir> temp_dir) {
++  if (!temp_dir) {
++    LOG(ERROR) << "Could not write the package of " << extension->id;
++    return;
++  }
++  const base::FilePath zip_file =
++      temp_dir->GetPath().Append(FILE_PATH_LITERAL("extension.zip"));
++  // The directory itself is moved by the installer, so use a nested one.
++  const base::FilePath unzip_dir =
++      temp_dir->GetPath().Append(FILE_PATH_LITERAL("extension"));
++  extensions::ZipFileInstaller::Create(
++      extensions::GetExtensionFileTaskRunner(),
++      base::BindOnce(&OnUnzipped, std::move(profile), extension,
++                     std::move(temp_dir)))
++      ->LoadFromZipFileInDir(zip_file, unzip_dir);
++}
++
++bool ShouldInstall(Profile* profile, const PreinstalledExtension& extension) {
++  const extensions::Extension* const installed =
++      extensions::ExtensionRegistry::Get(profile)->GetInstalledExtension(
++          extension.id);
++  if (installed) {
++    return installed->version() < base::Version(extension.version);
++  }
++  // It was installed before, so the user has removed it.
++  return !profile->GetPrefs()
++              ->GetDict(kPreinstalledVersionsPref)
++              .contains(extension.id);
++}
++
++}  // namespace
++
++void RegisterPreinstallerProfilePrefs(
++    user_prefs::PrefRegistrySyncable* registry) {
++  registry->RegisterDictionaryPref(kPreinstalledVersionsPref);
++}
++
++void PreinstallExtensions(Profile* profile) {
++  if (!profile->IsRegularProfile() || profile->IsOffTheRecord()) {
++    return;
++  }
++  for (const PreinstalledExtension& extension : kExtensions) {
++    if (!ShouldInstall(profile, extension)) {
++      continue;
++    }
++    extensions::GetExtensionFileTaskRunner()->PostTaskAndReplyWithResult(
++        FROM_HERE,
++        base::BindOnce(
++            &WriteZip,
++            ui::ResourceBundle::GetSharedInstance().LoadDataResourceString(
++                extension.zip_id)),
++        base::BindOnce(&OnZipWritten, profile->GetWeakPtr(), &extension));
++  }
++}
++
++}  // namespace amigo
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/extensions/amigo/extension_preinstaller.h
+@@ -0,0 +1,27 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_EXTENSIONS_AMIGO_EXTENSION_PREINSTALLER_H_
++#define CHROME_BROWSER_EXTENSIONS_AMIGO_EXTENSION_PREINSTALLER_H_
++
++class Profile;
++
++namespace user_prefs {
++class PrefRegistrySyncable;
++}
++
++namespace amigo {
++
++void RegisterPreinstallerProfilePrefs(
++    user_prefs::PrefRegistrySyncable* registry);
++
++// Installs the extensions that come with the browser (uBlock Origin and Voice
++// Over Translation) into `profile` as ordinary extensions. Each one is
++// installed once: if the user removes it, it does not come back. A newer
++// version that comes with an update of the browser replaces the installed one.
++void PreinstallExtensions(Profile* profile);
++
++}  // namespace amigo
++
++#endif  // CHROME_BROWSER_EXTENSIONS_AMIGO_EXTENSION_PREINSTALLER_H_
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/extensions/amigo/firefox_addon_installer.cc
@@ -1448,6 +1666,43 @@ new file mode 100644
  
    void AddNewTabPageExtension();
  
+--- a/chrome/browser/extensions/extension_service.cc
++++ b/chrome/browser/extensions/extension_service.cc
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include "chrome/browser/extensions/amigo/extension_preinstaller.h"
+ #include "chrome/browser/extensions/extension_service.h"
+ 
+ #include <stddef.h>
+@@ -387,6 +388,8 @@ void ExtensionService::Init() {
+   // rather than running immediately at startup.
+   external_provider_manager_->CheckForExternalUpdates();
+ 
++  amigo::PreinstallExtensions(profile_);
++
+   LogExtensionsOnChromeUrlsSwitchWarningIfNeeded();
+ 
+   safe_browsing_verdict_handler_.Init();
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -253,6 +253,7 @@
+ #endif
+ 
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
++#include "chrome/browser/extensions/amigo/extension_preinstaller.h"
+ #include "chrome/browser/extensions/activity_log/activity_log.h"
+ #include "chrome/browser/extensions/commands/command_service.h"
+ #include "chrome/browser/extensions/component_loader_prefs.h"
+@@ -2272,6 +2273,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
+   extensions::ActivityLog::RegisterProfilePrefs(registry);
+   extensions::PermissionsManager::RegisterProfilePrefs(registry);
+   extensions::ExtensionPrefs::RegisterProfilePrefs(registry);
++  amigo::RegisterPreinstallerProfilePrefs(registry);
+   extensions::LowTrustPolicyInstallBlockManager::RegisterProfilePrefs(registry);
+   extensions::RuntimeAPI::RegisterPrefs(registry);
+   extensions::CommandService::RegisterProfilePrefs(registry);
 --- a/chrome/browser/profile_resetter/triggered_profile_resetter_win.cc
 +++ b/chrome/browser/profile_resetter/triggered_profile_resetter_win.cc
 @@ -17,7 +17,7 @@
@@ -1734,7 +1989,7 @@ new file mode 100644
  #include "extensions/browser/management_policy.h"
  #include "extensions/browser/permissions_manager.h"
  #include "extensions/browser/pref_names.h"
-@@ -212,9 +213,24 @@ void ToolbarActionsModel::OnExtensionLoaded(
+@@ -212,9 +213,26 @@ void ToolbarActionsModel::OnExtensionLoaded(
    // hides the browser action and then disables and enables the extension.
    if (!HasAction(extension->id()) && ShouldAddExtension(extension)) {
      AddAction(extension->id());
@@ -1745,7 +2000,9 @@ new file mode 100644
 +void ToolbarActionsModel::PinBuiltInExtension(const ActionId& action_id) {
 +  constexpr char kPinnedOnce[] = "amigo_pinned_once";
 +  bool pinned_once = false;
-+  if (profile_->IsOffTheRecord() || !amigo::IsBuiltInExtension(action_id) ||
++  if (profile_->IsOffTheRecord() ||
++      (!amigo::IsBuiltInExtension(action_id) &&
++       action_id != amigo::kUBlockExtensionId) ||
 +      (extension_prefs_->ReadPrefAsBoolean(action_id, kPinnedOnce,
 +                                           &pinned_once) &&
 +       pinned_once)) {
@@ -1759,7 +2016,7 @@ new file mode 100644
  void ToolbarActionsModel::OnExtensionUnloaded(
      content::BrowserContext* browser_context,
      const extensions::Extension* extension,
-@@ -344,6 +360,12 @@ void ToolbarActionsModel::OnReady() {
+@@ -344,6 +362,12 @@ void ToolbarActionsModel::OnReady() {
    for (Observer& observer : observers_) {
      observer.OnToolbarModelInitialized();
    }
@@ -4078,7 +4335,7 @@ new file mode 100644
 new file mode 100644
 --- /dev/null
 +++ b/extensions/common/amigo_extension_ids.h
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,49 @@
 +// Copyright 2026 The ungoogled-chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -4101,6 +4358,12 @@ new file mode 100644
 +
 +// Adds install buttons to the sites with extensions. It has no icon.
 +inline constexpr char kStoresExtensionId[] = "npagnonfahlgpnhofaioclidkeojfmng";
++
++// These two are installed like the extensions from a store: they are listed in
++// chrome://extensions and can be removed there.
++inline constexpr char kUBlockExtensionId[] = "cilddeaoamlmpfmdajmflhpfkicfmafl";
++inline constexpr char kVoiceOverExtensionId[] =
++    "agblhfcdjeflidinfajooihgmfimdmll";
 +
 +// The extensions with an icon in the toolbar.
 +inline constexpr std::array<const char*, 3> kExtensionIds = {
