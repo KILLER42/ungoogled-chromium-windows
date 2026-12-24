@@ -1,0 +1,143 @@
+/* Тёмная тема: сгенерировано из main.css (tools/darkgen.js) */
+:where(html[data-theme="dark"]) .button-primary[disabled] {
+    background-color: rgba(76, 78, 81, 0.3);
+    color: rgba(235, 235, 235, 0.3)
+}
+:where(html[data-theme="dark"]) .button-secondary {
+    color: #ebebeb;
+    background: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .button-secondary:hover {
+    border-color: rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .button-secondary:active {
+    background-color: #282828
+}
+:where(html[data-theme="dark"]) .button-secondary[disabled] {
+    color: rgba(235, 235, 235, 0.3)
+}
+:where(html[data-theme="dark"]) .button-action__title {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .button-control {
+    background-color: #2f2f2f;
+    border: 1px solid #3e3e3e
+}
+:where(html[data-theme="dark"]) .button-control_pressed {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .button-link {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .button-link:hover {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .button-sorting {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .button-sorting_direct,
+:where(html[data-theme="dark"]) .button-sorting_reverse {
+    color: #66a7ff
+}
+html:where([data-theme="dark"]) {
+    background: #272727
+}
+:where(html[data-theme="dark"]) #root,
+:where(html[data-theme="dark"]) body {
+    background: #272727
+}
+:where(html[data-theme="dark"]) .app-header {
+    background: #272727;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .app-header>.app-header__content>.app-header__title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .checkbox {
+    background-color: #4c4d51
+}
+:where(html[data-theme="dark"]) .checkbox:hover {
+    background-color: #56585c
+}
+:where(html[data-theme="dark"]) .checkbox:active {
+    background-color: #4c4d51
+}
+:where(html[data-theme="dark"]) .node:hover .node__description,
+:where(html[data-theme="dark"]) .node_active .node__description {
+    background-color: #2f2f2f
+}
+:where(html[data-theme="dark"]) .node_page>.node__icon-wrapper {
+    background: rgba(58, 61, 64, 0.5) center
+}
+:where(html[data-theme="dark"]) .node_page>.node__description-wrapper>.node__description>.node__title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .node_page>.node__description-wrapper>.node__description>.node__url {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .node_folder>.node__description-wrapper>.node__description>.node__title {
+    color: rgba(235, 235, 235, 0.9)
+}
+:where(html[data-theme="dark"]) .come-back>.come-back__title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .popup-wrapper {
+    background-color: rgba(39, 39, 39, 0.7)
+}
+:where(html[data-theme="dark"]) .popup-move__controls {
+    background-color: #2f2f2f
+}
+:where(html[data-theme="dark"]) .leaf-folder__info-wrapper>.leaf-folder__info>.leaf-folder__title {
+    color: rgba(235, 235, 235, 0.7)
+}
+:where(html[data-theme="dark"]) .leaf-folder__info-wrapper>.leaf-folder__editor>.input-title {
+    border: 1px solid #595959
+}
+:where(html[data-theme="dark"]) .search-form-wrapper>.search-form {
+    background: #222222
+}
+:where(html[data-theme="dark"]) .search-form-wrapper>.search-form>.search-form__button {
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .search-form-wrapper>.search-form>.search-form__input {
+    border: 1px solid rgba(255, 255, 255, 0.15)
+}
+:where(html[data-theme="dark"]) .edit-base>.edit-base__editor .input-url,
+:where(html[data-theme="dark"]) .edit-base>.edit-base__editor>.input-title {
+    border: 1px solid #595959
+}
+:where(html[data-theme="dark"]) .content__header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .empty-content>.empty-content__title-wrapper>.empty-content__title {
+    color: rgba(235, 235, 235, 0.5)
+}
+:where(html[data-theme="dark"]) .list-items-menu__item_separator {
+    border-bottom: 1px solid #373737
+}
+:where(html[data-theme="dark"]) .edit-menu {
+    border: 1px solid #464646;
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .popup-frame {
+    border: 1px solid #3e3e3e;
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .popup-frame>.popup-frame__header {
+    border-bottom: 1px solid #3e3e3e
+}
+:where(html[data-theme="dark"]) .popup-frame>.popup-frame__header>.popup-frame__title {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .restore {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .restore__title {
+    color: #d4d4d4
+}
+/* ручные правки: bookmarks */
+/* кнопки «изменить» / «удалить» у закладки: тёмные значки-картинки -> светлые */
+html[data-theme="dark"] .button-control { background-color: transparent !important; filter: invert(1) hue-rotate(180deg); opacity: .75; }
+html[data-theme="dark"] .button-control:hover { opacity: 1; }

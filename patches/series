@@ -24,3 +24,4 @@ ungoogled-chromium/windows/windows-fix-unsupported-llvm-flags.patch
 ungoogled-chromium/windows/windows-fix-python.patch
 ungoogled-chromium/windows/windows-fix-typescript-lib-dom.patch
 amigo/amigo-tab-design.patch
+amigo/amigo-browser.patch

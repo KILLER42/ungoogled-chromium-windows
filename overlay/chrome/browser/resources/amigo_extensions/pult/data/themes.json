@@ -1,0 +1,167 @@
+{
+ "timestamp": "builtin-1",
+ "update_period": 31536000,
+ "themes": [
+  {
+   "id": 1,
+   "name": "dawn",
+   "title": "Рассвет",
+   "fullImage": "img/themes/builtin/dawn.jpg",
+   "previewImage": "img/themes/builtin/dawn-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 2,
+   "name": "ocean",
+   "title": "Океан",
+   "fullImage": "img/themes/builtin/ocean.jpg",
+   "previewImage": "img/themes/builtin/ocean-preview.jpg",
+   "colorScheme": "light",
+   "default": true
+  },
+  {
+   "id": 3,
+   "name": "mint",
+   "title": "Мята",
+   "fullImage": "img/themes/builtin/mint.jpg",
+   "previewImage": "img/themes/builtin/mint-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 4,
+   "name": "sunset",
+   "title": "Закат",
+   "fullImage": "img/themes/builtin/sunset.jpg",
+   "previewImage": "img/themes/builtin/sunset-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 5,
+   "name": "night",
+   "title": "Ночь",
+   "fullImage": "img/themes/builtin/night.jpg",
+   "previewImage": "img/themes/builtin/night-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 6,
+   "name": "graphite",
+   "title": "Графит",
+   "fullImage": "img/themes/builtin/graphite.jpg",
+   "previewImage": "img/themes/builtin/graphite-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 7,
+   "name": "aurora",
+   "title": "Северное сияние",
+   "fullImage": "img/themes/builtin/aurora.jpg",
+   "previewImage": "img/themes/builtin/aurora-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 8,
+   "name": "candy",
+   "title": "Карамель",
+   "fullImage": "img/themes/builtin/candy.jpg",
+   "previewImage": "img/themes/builtin/candy-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 9,
+   "name": "forest",
+   "title": "Лес",
+   "fullImage": "img/themes/builtin/forest.jpg",
+   "previewImage": "img/themes/builtin/forest-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 10,
+   "name": "lava",
+   "title": "Лава",
+   "fullImage": "img/themes/builtin/lava.jpg",
+   "previewImage": "img/themes/builtin/lava-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 11,
+   "name": "sea-waves",
+   "title": "Волны",
+   "fullImage": "img/themes/builtin/sea-waves.jpg",
+   "previewImage": "img/themes/builtin/sea-waves-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  },
+  {
+   "id": 12,
+   "name": "dunes",
+   "title": "Дюны",
+   "fullImage": "img/themes/builtin/dunes.jpg",
+   "previewImage": "img/themes/builtin/dunes-preview.jpg",
+   "colorScheme": "light",
+   "default": false
+  }
+ ],
+ "authors": [],
+ "categories": [
+  {
+   "name": "gradients",
+   "text": "Градиенты",
+   "themes": [
+    "dawn",
+    "ocean",
+    "mint",
+    "sunset",
+    "night",
+    "graphite"
+   ]
+  },
+  {
+   "name": "abstract",
+   "text": "Абстракция",
+   "themes": [
+    "aurora",
+    "candy",
+    "forest",
+    "lava",
+    "sea-waves",
+    "dunes"
+   ]
+  }
+ ],
+ "onboardingThemes": [
+  {
+   "name": "ocean",
+   "image": "img/themes/builtin/ocean-preview.jpg"
+  },
+  {
+   "name": "dawn",
+   "image": "img/themes/builtin/dawn-preview.jpg"
+  },
+  {
+   "name": "mint",
+   "image": "img/themes/builtin/mint-preview.jpg"
+  },
+  {
+   "name": "sunset",
+   "image": "img/themes/builtin/sunset-preview.jpg"
+  },
+  {
+   "name": "aurora",
+   "image": "img/themes/builtin/aurora-preview.jpg"
+  },
+  {
+   "name": "night",
+   "image": "img/themes/builtin/night-preview.jpg"
+  }
+ ]
+}

@@ -1,0 +1,130 @@
+/* Тёмная тема: сгенерировано из main.css (tools/darkgen.js) */
+:where(html[data-theme="dark"]) .b-button>.b-button__title {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .b-button-ok.disabled {
+    background-color: rgba(76, 78, 81, 0.3);
+    color: rgba(235, 235, 235, 0.3)
+}
+:where(html[data-theme="dark"]) .b-button-cancel {
+    color: #ebebeb;
+    background: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .b-button-cancel:hover {
+    color: #ebebeb;
+    background: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .b-button-cancel:active {
+    color: #ebebeb;
+    background: #282828;
+    border: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .b-button-cancel.disabled {
+    background: #222222;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: rgba(235, 235, 235, 0.3)
+}
+html:where([data-theme="dark"]) {
+    background: #272727
+}
+:where(html[data-theme="dark"]) #root,
+:where(html[data-theme="dark"]) body {
+    background: #272727
+}
+:where(html[data-theme="dark"]) .b-separator {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .b-content>.b-content__filter-panel {
+    border-bottom: 1px solid #3c3c3c
+}
+:where(html[data-theme="dark"]) .b-header {
+    background: #272727
+}
+:where(html[data-theme="dark"]) .b-header>.b-header__controls>.b-header__title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .b-filter>.b-filter__title {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .b-filter.b-filter_active>.b-filter__title {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .b-filter-type-file>.b-filter-type-file__title {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .b-select {
+    border: 1px solid #49494c;
+    color: rgba(235, 235, 235, 0.6);
+    background: url(../img/tip-grey_fill.png) 94% center no-repeat #1c1c1c
+}
+:where(html[data-theme="dark"]) .b-select>.b-select__option {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .b-empty-content>.b-empty-content__title-wrapper>.b-empty-content__title {
+    color: rgba(235, 235, 235, 0.5)
+}
+:where(html[data-theme="dark"]) .b-download>.b-download__info-wrapper:hover .b-download__info {
+    background-color: #2f2f2f
+}
+:where(html[data-theme="dark"]) .b-download>.b-download__info-wrapper>.b-download__info>.b-download__name-file {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .b-download>.b-download__info-wrapper>.b-download__info>.b-download__url {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .b-download>.b-download__info-wrapper>.b-download__controls>.b-download__control>.b-download__open-folder {
+    background: url(../img/icon-folder.png) center no-repeat #2f2f2f
+}
+:where(html[data-theme="dark"]) .b-download>.b-download__info-wrapper>.b-download__controls>.b-download__control>.b-download__remove {
+    background: url(../img/icon-remove.png) center no-repeat #2f2f2f
+}
+:where(html[data-theme="dark"]) .b-download>.b-download__date-wrapper>.b-download__date {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .b-download>.b-download__time-wrapper>.b-download__time {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .b-download-icon-wrapper>.b-download-icon::after {
+    border-bottom: 5px solid #353535
+}
+:where(html[data-theme="dark"]) .b-checkbox {
+    background-color: #4c4d51
+}
+:where(html[data-theme="dark"]) .b-checkbox:hover {
+    background-color: #56585c
+}
+:where(html[data-theme="dark"]) .b-checkbox:active {
+    background-color: #4c4d51
+}
+:where(html[data-theme="dark"]) .b-search-form-wrapper>.b-search-form {
+    background: #222222
+}
+:where(html[data-theme="dark"]) .b-search-form-wrapper>.b-search-form>.b-search-form__button {
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .b-search-form-wrapper>.b-search-form>.b-search-form__input {
+    border: 1px solid rgba(255, 255, 255, 0.15)
+}
+:where(html[data-theme="dark"]) .b-progress>.b-progress__icon::after {
+    border-bottom: 5px solid #353535
+}
+:where(html[data-theme="dark"]) .b-popup-frame {
+    border: 1px solid #3e3e3e;
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .b-popup-frame__header {
+    border-bottom: 1px solid #3e3e3e
+}
+:where(html[data-theme="dark"]) .b-popup-frame__header>.b-popup-frame__title {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .b-popup-wrapper {
+    background-color: rgba(39, 39, 39, 0.7)
+}
+:where(html[data-theme="dark"]) .b-popup-clear__info {
+    color: rgba(235, 235, 235, 0.8)
+}
+/* ручные правки: downloads */

@@ -1,0 +1,82 @@
+{
+ "timestamp": "builtin-1",
+ "update_period": 31536000,
+ "showcase": {
+  "rows": [
+   {
+    "title": "Популярные",
+    "tileSize": "medium",
+    "tiles": [
+     "https://www.google.com",
+     "https://youtube.com",
+     "https://www.wikipedia.org",
+     "https://vk.com",
+     "https://ya.ru",
+     "https://ok.ru",
+     "https://mail.ru",
+     "https://web.telegram.org",
+     "https://web.whatsapp.com",
+     "https://dzen.ru",
+     "https://instagram.com",
+     "https://facebook.com",
+     "https://twitter.com"
+    ]
+   },
+   {
+    "title": "Почта и сервисы",
+    "tileSize": "medium",
+    "tiles": [
+     "https://mail.google.com",
+     "https://e.mail.ru",
+     "https://mail.yandex.ru",
+     "https://drive.google.com",
+     "https://cloud.mail.ru",
+     "https://translate.google.com",
+     "https://maps.google.com",
+     "https://yandex.ru/maps",
+     "https://outlook.live.com"
+    ]
+   },
+   {
+    "title": "Покупки",
+    "tileSize": "medium",
+    "tiles": [
+     "https://www.ozon.ru",
+     "https://www.wildberries.ru",
+     "https://www.avito.ru",
+     "https://market.yandex.ru",
+     "https://aliexpress.ru",
+     "https://www.lamoda.ru"
+    ]
+   },
+   {
+    "title": "Видео и музыка",
+    "tileSize": "medium",
+    "tiles": [
+     "https://www.kinopoisk.ru",
+     "https://rutube.ru",
+     "https://www.twitch.tv",
+     "https://music.yandex.ru",
+     "https://vkvideo.ru",
+     "https://www.netflix.com"
+    ]
+   },
+   {
+    "title": "Новости и знания",
+    "tileSize": "medium",
+    "tiles": [
+     "https://habr.com",
+     "https://news.mail.ru",
+     "https://otvet.mail.ru",
+     "https://www.rbc.ru",
+     "https://lenta.ru",
+     "https://github.com",
+     "https://stackoverflow.com",
+     "https://www.reddit.com",
+     "https://chatgpt.com",
+     "https://claude.ai"
+    ]
+   }
+  ]
+ }
+}

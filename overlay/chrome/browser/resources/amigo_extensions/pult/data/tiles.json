@@ -1,0 +1,237 @@
+{
+ "timestamp": "builtin-1",
+ "update_period": 31536000,
+ "tiles": [
+  {
+   "url": "https://www.google.com",
+   "title": "Google",
+   "priority": 0
+  },
+  {
+   "url": "https://youtube.com",
+   "title": "YouTube",
+   "priority": 0,
+   "image": "img/predefined/youtube.com.png"
+  },
+  {
+   "url": "https://www.wikipedia.org",
+   "title": "Википедия",
+   "priority": 0,
+   "image": "img/predefined/wikipedia.org.png"
+  },
+  {
+   "url": "https://vk.com",
+   "title": "ВКонтакте",
+   "priority": 0,
+   "image": "img/predefined/vk.com.png"
+  },
+  {
+   "url": "https://ya.ru",
+   "title": "Яндекс",
+   "priority": 0
+  },
+  {
+   "url": "https://ok.ru",
+   "title": "Одноклассники",
+   "priority": 0,
+   "image": "img/predefined/ok.ru.png"
+  },
+  {
+   "url": "https://mail.ru",
+   "title": "Mail.ru",
+   "priority": 0,
+   "image": "img/predefined/mail.ru.png"
+  },
+  {
+   "url": "https://web.telegram.org",
+   "title": "Telegram Web",
+   "priority": 0
+  },
+  {
+   "url": "https://web.whatsapp.com",
+   "title": "WhatsApp Web",
+   "priority": 0
+  },
+  {
+   "url": "https://dzen.ru",
+   "title": "Дзен",
+   "priority": 0
+  },
+  {
+   "url": "https://instagram.com",
+   "title": "Instagram",
+   "priority": 0,
+   "image": "img/predefined/instagram.com.png"
+  },
+  {
+   "url": "https://facebook.com",
+   "title": "Facebook",
+   "priority": 0,
+   "image": "img/predefined/facebook.com.png"
+  },
+  {
+   "url": "https://twitter.com",
+   "title": "X (Twitter)",
+   "priority": 0,
+   "image": "img/predefined/twitter.png"
+  },
+  {
+   "url": "https://mail.google.com",
+   "title": "Gmail",
+   "priority": 0
+  },
+  {
+   "url": "https://e.mail.ru",
+   "title": "Почта Mail.ru",
+   "priority": 0
+  },
+  {
+   "url": "https://mail.yandex.ru",
+   "title": "Яндекс Почта",
+   "priority": 0
+  },
+  {
+   "url": "https://drive.google.com",
+   "title": "Google Диск",
+   "priority": 0
+  },
+  {
+   "url": "https://cloud.mail.ru",
+   "title": "Облако Mail.ru",
+   "priority": 0,
+   "image": "img/predefined/cloud.mail.ru.png"
+  },
+  {
+   "url": "https://translate.google.com",
+   "title": "Google Переводчик",
+   "priority": 0
+  },
+  {
+   "url": "https://maps.google.com",
+   "title": "Google Карты",
+   "priority": 0
+  },
+  {
+   "url": "https://yandex.ru/maps",
+   "title": "Яндекс Карты",
+   "priority": 0
+  },
+  {
+   "url": "https://outlook.live.com",
+   "title": "Outlook",
+   "priority": 0
+  },
+  {
+   "url": "https://www.ozon.ru",
+   "title": "Ozon",
+   "priority": 0
+  },
+  {
+   "url": "https://www.wildberries.ru",
+   "title": "Wildberries",
+   "priority": 0
+  },
+  {
+   "url": "https://www.avito.ru",
+   "title": "Авито",
+   "priority": 0
+  },
+  {
+   "url": "https://market.yandex.ru",
+   "title": "Яндекс Маркет",
+   "priority": 0
+  },
+  {
+   "url": "https://aliexpress.ru",
+   "title": "AliExpress",
+   "priority": 0
+  },
+  {
+   "url": "https://www.lamoda.ru",
+   "title": "Lamoda",
+   "priority": 0
+  },
+  {
+   "url": "https://www.kinopoisk.ru",
+   "title": "Кинопоиск",
+   "priority": 0
+  },
+  {
+   "url": "https://rutube.ru",
+   "title": "RUTUBE",
+   "priority": 0
+  },
+  {
+   "url": "https://www.twitch.tv",
+   "title": "Twitch",
+   "priority": 0
+  },
+  {
+   "url": "https://music.yandex.ru",
+   "title": "Яндекс Музыка",
+   "priority": 0
+  },
+  {
+   "url": "https://vkvideo.ru",
+   "title": "VK Видео",
+   "priority": 0
+  },
+  {
+   "url": "https://www.netflix.com",
+   "title": "Netflix",
+   "priority": 0
+  },
+  {
+   "url": "https://habr.com",
+   "title": "Хабр",
+   "priority": 0
+  },
+  {
+   "url": "https://news.mail.ru",
+   "title": "Новости Mail.ru",
+   "priority": 0,
+   "image": "img/predefined/news.mail.ru.png"
+  },
+  {
+   "url": "https://otvet.mail.ru",
+   "title": "Ответы Mail.ru",
+   "priority": 0,
+   "image": "img/predefined/otvet.mail.ru.png"
+  },
+  {
+   "url": "https://www.rbc.ru",
+   "title": "РБК",
+   "priority": 0
+  },
+  {
+   "url": "https://lenta.ru",
+   "title": "Lenta.ru",
+   "priority": 0
+  },
+  {
+   "url": "https://github.com",
+   "title": "GitHub",
+   "priority": 0
+  },
+  {
+   "url": "https://stackoverflow.com",
+   "title": "Stack Overflow",
+   "priority": 0
+  },
+  {
+   "url": "https://www.reddit.com",
+   "title": "Reddit",
+   "priority": 0
+  },
+  {
+   "url": "https://chatgpt.com",
+   "title": "ChatGPT",
+   "priority": 0
+  },
+  {
+   "url": "https://claude.ai",
+   "title": "Claude",
+   "priority": 0
+  }
+ ]
+}

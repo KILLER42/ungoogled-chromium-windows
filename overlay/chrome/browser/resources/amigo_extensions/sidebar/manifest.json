@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "Амиго — боковая панель",
+  "short_name": "Амиго",
+  "version": "1.3.2",
+  "minimum_chrome_version": "116",
+  "description": "Лента и сообщения ВКонтакте, Одноклассников, Моего Мира в боковой панели браузера. Без рекламы и аналитики.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx6dZiCa7jPPUiTSRAjOKXWUY03yR2PbgGFmIkU5Mz2rRaqdCBaT4LPoLifgtPPpdhr4whZfKegqsfqMc/8ANmZ3iGk961CGxEQXHH+LmxNEa9A3HazcmrZZBBd4KK/NqYB7vlVJhkZbtJ0UsUEMgWm93mTgpbBaAxlzO8kBxO5B+5FnPUKDz+pTEkO+v/LPmZQijIF/C4ETTse/pXBqBXTHyDz4pYkNWSTP4ut3s4SxDZKaMhQs2engvtEUyPLZmwAlhkfHEJQRr5nDt+QccUDx8YGWBGbvyFERjGvKuCFP2Itv6GGzQWkFrcE/dXn6uw1Yvs+J7hye9JKiivTBFywIDAQAB",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "background": {
+    "service_worker": "sw.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Амиго: лента и сообщения",
+    "default_icon": {
+      "16": "icons/16.png",
+      "48": "icons/48.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "social/panel.html"
+  },
+  "options_ui": {
+    "page": "settings/index.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "_execute_action": {}
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "sidePanel",
+    "notifications",
+    "declarativeNetRequest",
+    "cookies",
+    "browsingData"
+  ],
+  "host_permissions": [
+    "https://*.vk.com/*",
+    "https://*.vk.ru/*",
+    "https://*.vk.me/*",
+    "https://*.userapi.com/*",
+    "http://api.ok.ru/*",
+    "https://*.ok.ru/*",
+    "https://connect.mail.ru/*",
+    "https://*.appsmail.ru/*",
+    "https://*.x.com/*",
+    "https://*.twitter.com/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*"
+      ],
+      "js": [
+        "social/x-alive.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ]
+}

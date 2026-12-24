@@ -1,0 +1,24 @@
+html { --bg: #fff; --fg: #1d1d1d; --muted: #6b6b6b; --line: #e8e8e8; --hover: #f0f3f7; --accent: #006dff; --btn: #f2f2f2; }
+html[data-theme="dark"] { --bg: #1f2124; --fg: #e8e8e8; --muted: #9aa0a6; --line: #34373b; --hover: #2c3036; --accent: #4c9bff; --btn: #2c2f33; }
+* { box-sizing: border-box; }
+body { margin: 0; width: 346px; background: var(--bg); color: var(--fg); font: 13px "Segoe UI", Roboto, Arial, sans-serif; }
+.hub-head { padding: 10px 13px 0; border-bottom: 1px solid var(--line); }
+.hub-site { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.hub-favicon { width: 16px; height: 16px; flex-shrink: 0; }
+.hub-host { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.hub-pult { flex-shrink: 0; height: 28px; padding: 0 12px; border: 0; border-radius: 4px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.hub-pult.added { background: var(--btn); color: var(--fg); }
+.hub-pult:disabled { opacity: .55; cursor: default; }
+.hub-links { display: flex; gap: 6px; margin: 8px 0 6px; }
+.hub-links button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; height: 30px; border: 0; border-radius: 4px; background: var(--btn); color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; }
+.hub-links button:hover { background: var(--hover); color: var(--accent); }
+.hub-links svg { width: 16px; height: 16px; fill: currentColor; }
+.hub-sections { display: flex; }
+.hub-sections button { flex: 1; height: 32px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+.hub-sections button:hover { color: var(--fg); }
+.hub-sections button.active { color: var(--fg); border-bottom-color: var(--accent); }
+.hub-frame { display: block; width: 346px; border: 0; background: var(--bg); }
+.hub-count { font-style: normal; background: #ff2e09; color: #fff; border-radius: 9px; padding: 1px 6px; margin-left: 5px; font-size: 10px; }
+.hub-count:empty { display: none; }
+.hub-links + .hub-links { margin-top: 0; }
+.hub-links button[hidden] { display: none; }

@@ -1,0 +1,750 @@
+/* Тёмная тема: сгенерировано из index.css (tools/darkgen.js) */
+:where(html[data-theme="dark"]) mark {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) fieldset {
+    border: 1px solid #484848
+}
+:where(html[data-theme="dark"]) body {
+    color: #d4d4d4;
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) a {
+    color: #77acd9
+}
+:where(html[data-theme="dark"]) a:focus,
+:where(html[data-theme="dark"]) a:hover {
+    color: #b7c8d7
+}
+:where(html[data-theme="dark"]) .img-thumbnail {
+    background-color: #1c1c1c;
+    border: 1px solid #3a3a3a
+}
+:where(html[data-theme="dark"]) hr {
+    border-top: 1px solid #313131
+}
+:where(html[data-theme="dark"]) .h1 .small,
+:where(html[data-theme="dark"]) .h1 small,
+:where(html[data-theme="dark"]) .h2 .small,
+:where(html[data-theme="dark"]) .h2 small,
+:where(html[data-theme="dark"]) .h3 .small,
+:where(html[data-theme="dark"]) .h3 small,
+:where(html[data-theme="dark"]) .h4 .small,
+:where(html[data-theme="dark"]) .h4 small,
+:where(html[data-theme="dark"]) .h5 .small,
+:where(html[data-theme="dark"]) .h5 small,
+:where(html[data-theme="dark"]) .h6 .small,
+:where(html[data-theme="dark"]) .h6 small,
+:where(html[data-theme="dark"]) h1 .small,
+:where(html[data-theme="dark"]) h1 small,
+:where(html[data-theme="dark"]) h2 .small,
+:where(html[data-theme="dark"]) h2 small,
+:where(html[data-theme="dark"]) h3 .small,
+:where(html[data-theme="dark"]) h3 small,
+:where(html[data-theme="dark"]) h4 .small,
+:where(html[data-theme="dark"]) h4 small,
+:where(html[data-theme="dark"]) h5 .small,
+:where(html[data-theme="dark"]) h5 small,
+:where(html[data-theme="dark"]) h6 .small,
+:where(html[data-theme="dark"]) h6 small {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .mark,
+:where(html[data-theme="dark"]) mark {
+    background-color: #2c291a
+}
+:where(html[data-theme="dark"]) .text-muted {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .text-primary {
+    color: #77acd9
+}
+:where(html[data-theme="dark"]) a.text-primary:focus,
+:where(html[data-theme="dark"]) a.text-primary:hover {
+    color: #5094ce
+}
+:where(html[data-theme="dark"]) .text-success {
+    color: #b9ccb9
+}
+:where(html[data-theme="dark"]) a.text-success:focus,
+:where(html[data-theme="dark"]) a.text-success:hover {
+    color: #c6d6c7
+}
+:where(html[data-theme="dark"]) .text-info {
+    color: #5ea5c8
+}
+:where(html[data-theme="dark"]) a.text-info:focus,
+:where(html[data-theme="dark"]) a.text-info:hover {
+    color: #becfd8
+}
+:where(html[data-theme="dark"]) .text-warning {
+    color: #cbc2b1
+}
+:where(html[data-theme="dark"]) a.text-warning:focus,
+:where(html[data-theme="dark"]) a.text-warning:hover {
+    color: #d4cdbf
+}
+:where(html[data-theme="dark"]) .text-danger {
+    color: #ce8483
+}
+:where(html[data-theme="dark"]) a.text-danger:focus,
+:where(html[data-theme="dark"]) a.text-danger:hover {
+    color: #cfb4b4
+}
+:where(html[data-theme="dark"]) .bg-success {
+    background-color: #24311f
+}
+:where(html[data-theme="dark"]) a.bg-success:focus,
+:where(html[data-theme="dark"]) a.bg-success:hover {
+    background-color: #2f3f28
+}
+:where(html[data-theme="dark"]) .bg-info {
+    background-color: #1d2a30
+}
+:where(html[data-theme="dark"]) a.bg-info:focus,
+:where(html[data-theme="dark"]) a.bg-info:hover {
+    background-color: #25363e
+}
+:where(html[data-theme="dark"]) .bg-warning {
+    background-color: #2c291a
+}
+:where(html[data-theme="dark"]) a.bg-warning:focus,
+:where(html[data-theme="dark"]) a.bg-warning:hover {
+    background-color: #3a3623
+}
+:where(html[data-theme="dark"]) .bg-danger {
+    background-color: #2f1e1e
+}
+:where(html[data-theme="dark"]) a.bg-danger:focus,
+:where(html[data-theme="dark"]) a.bg-danger:hover {
+    background-color: #3d2727
+}
+:where(html[data-theme="dark"]) .page-header {
+    border-bottom: 1px solid #313131
+}
+:where(html[data-theme="dark"]) blockquote {
+    border-left: 5px solid #313131
+}
+:where(html[data-theme="dark"]) blockquote .small,
+:where(html[data-theme="dark"]) blockquote footer,
+:where(html[data-theme="dark"]) blockquote small {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .blockquote-reverse,
+:where(html[data-theme="dark"]) blockquote.pull-right {
+    border-right: 5px solid #313131
+}
+:where(html[data-theme="dark"]) legend {
+    color: #d4d4d4;
+    border-bottom: 1px solid #363636
+}
+:where(html[data-theme="dark"]) .form-control,
+:where(html[data-theme="dark"]) output {
+    color: #c4c4c4
+}
+:where(html[data-theme="dark"]) .form-control {
+    background-color: #1c1c1c;
+    border: 1px solid #424242;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09)
+}
+:where(html[data-theme="dark"]) .form-control:focus {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09),0 0 8px rgba(102,175,233,.6)
+}
+:where(html[data-theme="dark"]) .form-control[disabled],
+:where(html[data-theme="dark"]) .form-control[readonly],
+:where(html[data-theme="dark"]) fieldset[disabled] .form-control {
+    background-color: #242424
+}
+:where(html[data-theme="dark"]) .has-success .checkbox,
+:where(html[data-theme="dark"]) .has-success .checkbox-inline,
+:where(html[data-theme="dark"]) .has-success.checkbox-inline label,
+:where(html[data-theme="dark"]) .has-success.checkbox label,
+:where(html[data-theme="dark"]) .has-success .control-label,
+:where(html[data-theme="dark"]) .has-success .help-block,
+:where(html[data-theme="dark"]) .has-success .radio,
+:where(html[data-theme="dark"]) .has-success .radio-inline,
+:where(html[data-theme="dark"]) .has-success.radio-inline label,
+:where(html[data-theme="dark"]) .has-success.radio label {
+    color: #b9ccb9
+}
+:where(html[data-theme="dark"]) .has-success .form-control {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09)
+}
+:where(html[data-theme="dark"]) .has-success .form-control:focus {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09),0 0 6px #435d43
+}
+:where(html[data-theme="dark"]) .has-success .input-group-addon {
+    color: #b9ccb9;
+    background-color: #24311f
+}
+:where(html[data-theme="dark"]) .has-success .form-control-feedback {
+    color: #b9ccb9
+}
+:where(html[data-theme="dark"]) .has-warning .checkbox,
+:where(html[data-theme="dark"]) .has-warning .checkbox-inline,
+:where(html[data-theme="dark"]) .has-warning.checkbox-inline label,
+:where(html[data-theme="dark"]) .has-warning.checkbox label,
+:where(html[data-theme="dark"]) .has-warning .control-label,
+:where(html[data-theme="dark"]) .has-warning .help-block,
+:where(html[data-theme="dark"]) .has-warning .radio,
+:where(html[data-theme="dark"]) .has-warning .radio-inline,
+:where(html[data-theme="dark"]) .has-warning.radio-inline label,
+:where(html[data-theme="dark"]) .has-warning.radio label {
+    color: #cbc2b1
+}
+:where(html[data-theme="dark"]) .has-warning .form-control {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09)
+}
+:where(html[data-theme="dark"]) .has-warning .form-control:focus {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09),0 0 6px #5b503c
+}
+:where(html[data-theme="dark"]) .has-warning .input-group-addon {
+    color: #cbc2b1;
+    background-color: #2c291a
+}
+:where(html[data-theme="dark"]) .has-warning .form-control-feedback {
+    color: #cbc2b1
+}
+:where(html[data-theme="dark"]) .has-error .checkbox,
+:where(html[data-theme="dark"]) .has-error .checkbox-inline,
+:where(html[data-theme="dark"]) .has-error.checkbox-inline label,
+:where(html[data-theme="dark"]) .has-error.checkbox label,
+:where(html[data-theme="dark"]) .has-error .control-label,
+:where(html[data-theme="dark"]) .has-error .help-block,
+:where(html[data-theme="dark"]) .has-error .radio,
+:where(html[data-theme="dark"]) .has-error .radio-inline,
+:where(html[data-theme="dark"]) .has-error.radio-inline label,
+:where(html[data-theme="dark"]) .has-error.radio label {
+    color: #ce8483
+}
+:where(html[data-theme="dark"]) .has-error .form-control {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09)
+}
+:where(html[data-theme="dark"]) .has-error .form-control:focus {
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09),0 0 6px #513534
+}
+:where(html[data-theme="dark"]) .has-error .input-group-addon {
+    color: #ce8483;
+    background-color: #2f1e1e
+}
+:where(html[data-theme="dark"]) .has-error .form-control-feedback {
+    color: #ce8483
+}
+:where(html[data-theme="dark"]) .help-block {
+    color: #b7b7b7
+}
+:where(html[data-theme="dark"]) .btn.focus,
+:where(html[data-theme="dark"]) .btn:focus,
+:where(html[data-theme="dark"]) .btn:hover {
+    color: #d4d4d4
+}
+:where(html[data-theme="dark"]) .btn-default {
+    color: #d4d4d4;
+    background-color: #1c1c1c;
+    border-color: #424242
+}
+:where(html[data-theme="dark"]) .btn-default.focus,
+:where(html[data-theme="dark"]) .btn-default:focus {
+    color: #d4d4d4;
+    background-color: #272727;
+    border-color: #626262
+}
+:where(html[data-theme="dark"]) .btn-default.active,
+:where(html[data-theme="dark"]) .btn-default:active,
+:where(html[data-theme="dark"]) .btn-default:hover,
+:where(html[data-theme="dark"]) .open>.btn-default.dropdown-toggle {
+    color: #d4d4d4;
+    background-color: #272727;
+    border-color: #525252
+}
+:where(html[data-theme="dark"]) .btn-default.active.focus,
+:where(html[data-theme="dark"]) .btn-default.active:focus,
+:where(html[data-theme="dark"]) .btn-default.active:hover,
+:where(html[data-theme="dark"]) .btn-default:active.focus,
+:where(html[data-theme="dark"]) .btn-default:active:focus,
+:where(html[data-theme="dark"]) .btn-default:active:hover,
+:where(html[data-theme="dark"]) .open>.btn-default.dropdown-toggle.focus,
+:where(html[data-theme="dark"]) .open>.btn-default.dropdown-toggle:focus,
+:where(html[data-theme="dark"]) .open>.btn-default.dropdown-toggle:hover {
+    color: #d4d4d4;
+    background-color: #2f2f2f;
+    border-color: #626262
+}
+:where(html[data-theme="dark"]) .btn-default.disabled.focus,
+:where(html[data-theme="dark"]) .btn-default.disabled:focus,
+:where(html[data-theme="dark"]) .btn-default.disabled:hover,
+:where(html[data-theme="dark"]) .btn-default[disabled].focus,
+:where(html[data-theme="dark"]) .btn-default[disabled]:focus,
+:where(html[data-theme="dark"]) .btn-default[disabled]:hover,
+:where(html[data-theme="dark"]) fieldset[disabled] .btn-default.focus,
+:where(html[data-theme="dark"]) fieldset[disabled] .btn-default:focus,
+:where(html[data-theme="dark"]) fieldset[disabled] .btn-default:hover {
+    background-color: #1c1c1c;
+    border-color: #424242
+}
+:where(html[data-theme="dark"]) .btn-primary .badge {
+    color: #77acd9;
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .btn-success {
+    background-color: #416141
+}
+:where(html[data-theme="dark"]) .btn-success.disabled.focus,
+:where(html[data-theme="dark"]) .btn-success.disabled:focus,
+:where(html[data-theme="dark"]) .btn-success.disabled:hover,
+:where(html[data-theme="dark"]) .btn-success[disabled].focus,
+:where(html[data-theme="dark"]) .btn-success[disabled]:focus,
+:where(html[data-theme="dark"]) .btn-success[disabled]:hover,
+:where(html[data-theme="dark"]) fieldset[disabled] .btn-success.focus,
+:where(html[data-theme="dark"]) fieldset[disabled] .btn-success:focus,
+:where(html[data-theme="dark"]) fieldset[disabled] .btn-success:hover {
+    background-color: #416141
+}
+:where(html[data-theme="dark"]) .btn-success .badge {
+    color: #9cd49c;
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .btn-info .badge {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .btn-warning .badge {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .btn-danger .badge {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .btn-link {
+    color: #77acd9
+}
+:where(html[data-theme="dark"]) .btn-link:focus,
+:where(html[data-theme="dark"]) .btn-link:hover {
+    color: #b7c8d7
+}
+:where(html[data-theme="dark"]) .btn-link[disabled]:focus,
+:where(html[data-theme="dark"]) .btn-link[disabled]:hover,
+:where(html[data-theme="dark"]) fieldset[disabled] .btn-link:focus,
+:where(html[data-theme="dark"]) fieldset[disabled] .btn-link:hover {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .dropdown-menu {
+    background-color: #1c1c1c;
+    border: 1px solid #424242;
+    border: 1px solid rgba(255, 255, 255, 0.15)
+}
+:where(html[data-theme="dark"]) .dropdown-menu .divider {
+    background-color: #282828
+}
+:where(html[data-theme="dark"]) .dropdown-menu>li>a {
+    color: #d4d4d4
+}
+:where(html[data-theme="dark"]) .dropdown-menu>li>a:focus,
+:where(html[data-theme="dark"]) .dropdown-menu>li>a:hover {
+    color: #dadada;
+    background-color: #212121
+}
+:where(html[data-theme="dark"]) .dropdown-menu>.disabled>a,
+:where(html[data-theme="dark"]) .dropdown-menu>.disabled>a:focus,
+:where(html[data-theme="dark"]) .dropdown-menu>.disabled>a:hover {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .dropdown-header {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .nav>li>a:focus,
+:where(html[data-theme="dark"]) .nav>li>a:hover {
+    background-color: #242424
+}
+:where(html[data-theme="dark"]) .nav>li.disabled>a {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .nav>li.disabled>a:focus,
+:where(html[data-theme="dark"]) .nav>li.disabled>a:hover {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .nav .open>a,
+:where(html[data-theme="dark"]) .nav .open>a:focus,
+:where(html[data-theme="dark"]) .nav .open>a:hover {
+    background-color: #242424
+}
+:where(html[data-theme="dark"]) .nav .nav-divider {
+    background-color: #282828
+}
+:where(html[data-theme="dark"]) .nav-tabs {
+    border-bottom: 1px solid #3a3a3a
+}
+:where(html[data-theme="dark"]) .nav-tabs>li>a:hover {
+    border-color: #313131 #313131 #3a3a3a
+}
+:where(html[data-theme="dark"]) .nav-tabs>li.active>a,
+:where(html[data-theme="dark"]) .nav-tabs>li.active>a:focus,
+:where(html[data-theme="dark"]) .nav-tabs>li.active>a:hover {
+    color: #c4c4c4;
+    background-color: #1c1c1c;
+    border: 1px solid #3a3a3a
+}
+:where(html[data-theme="dark"]) .nav-tabs-justified>.active>a,
+:where(html[data-theme="dark"]) .nav-tabs-justified>.active>a:focus,
+:where(html[data-theme="dark"]) .nav-tabs-justified>.active>a:hover,
+:where(html[data-theme="dark"]) .nav-tabs.nav-justified>.active>a,
+:where(html[data-theme="dark"]) .nav-tabs.nav-justified>.active>a:focus,
+:where(html[data-theme="dark"]) .nav-tabs.nav-justified>.active>a:hover {
+    border: 1px solid #3a3a3a
+}
+@media (min-width:768px) {
+    :where(html[data-theme="dark"]) .nav-tabs-justified>li>a,
+:where(html[data-theme="dark"]) .nav-tabs.nav-justified>li>a {
+        border-bottom: 1px solid #3a3a3a
+    }
+}
+@media (min-width:768px) {
+    :where(html[data-theme="dark"]) .nav-tabs-justified>.active>a,
+:where(html[data-theme="dark"]) .nav-tabs-justified>.active>a:focus,
+:where(html[data-theme="dark"]) .nav-tabs-justified>.active>a:hover,
+:where(html[data-theme="dark"]) .nav-tabs.nav-justified>.active>a,
+:where(html[data-theme="dark"]) .nav-tabs.nav-justified>.active>a:focus,
+:where(html[data-theme="dark"]) .nav-tabs.nav-justified>.active>a:hover {
+        border-bottom-color: #292929
+    }
+}
+:where(html[data-theme="dark"]) .alert-success {
+    background-color: #24311f;
+    border-color: #3c4732;
+    color: #b9ccb9
+}
+:where(html[data-theme="dark"]) .alert-success hr {
+    border-top-color: #424f37
+}
+:where(html[data-theme="dark"]) .alert-success .alert-link {
+    color: #c6d6c7
+}
+:where(html[data-theme="dark"]) .alert-info {
+    background-color: #1d2a30;
+    border-color: #2d484d;
+    color: #5ea5c8
+}
+:where(html[data-theme="dark"]) .alert-info hr {
+    border-top-color: #325055
+}
+:where(html[data-theme="dark"]) .alert-info .alert-link {
+    color: #becfd8
+}
+:where(html[data-theme="dark"]) .alert-warning {
+    background-color: #2c291a;
+    border-color: #493d25;
+    color: #cbc2b1
+}
+:where(html[data-theme="dark"]) .alert-warning hr {
+    border-top-color: #51442a
+}
+:where(html[data-theme="dark"]) .alert-warning .alert-link {
+    color: #d4cdbf
+}
+:where(html[data-theme="dark"]) .alert-danger {
+    background-color: #2f1e1e;
+    border-color: #453034;
+    color: #ce8483
+}
+:where(html[data-theme="dark"]) .alert-danger hr {
+    border-top-color: #4d3639
+}
+:where(html[data-theme="dark"]) .alert-danger .alert-link {
+    color: #cfb4b4
+}
+:where(html[data-theme="dark"]) .close {
+    color: #ebebeb;
+    text-shadow: none
+}
+:where(html[data-theme="dark"]) .close:focus,
+:where(html[data-theme="dark"]) .close:hover {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .modal-content {
+    background-color: #1c1c1c;
+    border: 1px solid #5c5c5c;
+    border: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .modal-header {
+    border-bottom: 1px solid #363636
+}
+:where(html[data-theme="dark"]) .modal-footer {
+    border-top: 1px solid #363636
+}
+:where(html[data-theme="dark"]) .popover {
+    background-color: #1c1c1c;
+    border: 1px solid #424242;
+    border: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .popover-title {
+    background-color: #202020;
+    border-bottom: 1px solid #333333
+}
+:where(html[data-theme="dark"]) .popover.top>.arrow {
+    border-top-color: #5c5c5c;
+    border-top-color: rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .popover.top>.arrow:after {
+    border-top-color: #292929
+}
+:where(html[data-theme="dark"]) .popover.right>.arrow {
+    border-right-color: #5c5c5c;
+    border-right-color: rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .popover.right>.arrow:after {
+    border-right-color: #292929
+}
+:where(html[data-theme="dark"]) .popover.bottom>.arrow {
+    border-bottom-color: #5c5c5c;
+    border-bottom-color: rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .popover.bottom>.arrow:after {
+    border-bottom-color: #292929
+}
+:where(html[data-theme="dark"]) .popover.left>.arrow {
+    border-left-color: #5c5c5c;
+    border-left-color: rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .popover.left>.arrow:after {
+    border-left-color: #292929
+}
+:where(html[data-theme="dark"]) .network-button.musicicon-vk {
+    background: #495869
+}
+:where(html[data-theme="dark"]) body {
+    border: 1px solid #484848
+}
+:where(html[data-theme="dark"]) main {
+    outline: 1px solid #3d3d3d
+}
+:where(html[data-theme="dark"]) nav {
+    border-right: 1px solid #353535
+}
+:where(html[data-theme="dark"]) .play-pause-button {
+    border: 4px solid #292929;
+    box-shadow: 0 1px 1px rgba(0,0,0,.2),inset 0 1px 1px rgba(255, 255, 255, 0.12)
+}
+:where(html[data-theme="dark"]) .nav-tabs>li>a {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .nav-tabs>li>a:focus,
+:where(html[data-theme="dark"]) .nav-tabs>li>a:hover {
+    color: #ebebeb !important
+}
+:where(html[data-theme="dark"]) .nav-tabs>li.active>a {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .btn-default {
+    color: #82b9ed;
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .btn-default:active:hover,
+:where(html[data-theme="dark"]) .btn-default:hover {
+    color: #82b9ed;
+    background: #19222a
+}
+:where(html[data-theme="dark"]) .btn-default.active:focus,
+:where(html[data-theme="dark"]) .btn-default.active:hover,
+:where(html[data-theme="dark"]) .btn-default:active,
+:where(html[data-theme="dark"]) .btn-default:focus,
+:where(html[data-theme="dark"]) .btn-default[disabled]:focus,
+:where(html[data-theme="dark"]) .btn-default[disabled]:hover {
+    color: #82b9ed;
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) body.loading:after {
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) #reload-css {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .small-player #reload-css {
+    color: #cccccc
+}
+:where(html[data-theme="dark"]) a,
+:where(html[data-theme="dark"]) a:focus,
+:where(html[data-theme="dark"]) a:hover {
+    color: #82b9ed
+}
+:where(html[data-theme="dark"]) .dropdown-menu {
+    border: 1px solid rgba(255, 255, 255, 0.1)
+}
+:where(html[data-theme="dark"]) .window-buttons>button:active,
+:where(html[data-theme="dark"]) .window-buttons>button:hover {
+    background-color: #272727
+}
+:where(html[data-theme="dark"]) .window-buttons>button>i {
+    color: #c4c4c4
+}
+:where(html[data-theme="dark"]) .player-page-info-title {
+    color: #bdbdbd
+}
+:where(html[data-theme="dark"]) .player-page-track-info .album-tracks-list a {
+    color: #d4d4d4
+}
+:where(html[data-theme="dark"]) .search-results-refresh:hover {
+    color: #c4c4c4
+}
+:where(html[data-theme="dark"]) .form-control-search:focus {
+    background: #1c1c1c;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.09),0 0 6px #328de2
+}
+:where(html[data-theme="dark"]) .form-control-search:focus~.search-input-clear-button,
+:where(html[data-theme="dark"]) .form-control-search:focus~.search-input-icon {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .custom-scrollbar::-webkit-scrollbar-thumb {
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.096)
+}
+:where(html[data-theme="dark"]) .custom-scrollbar-light::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.144)
+}
+:where(html[data-theme="dark"]) .custom-scrollbar-light:hover::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12)
+}
+:where(html[data-theme="dark"]) .page-navigation-block-bottom {
+    border-top: 1px solid #2f2f2f;
+    background: #1f1f1f
+}
+:where(html[data-theme="dark"]) .page-navigation-item {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) a.page-navigation-item:hover:not(.active) {
+    color: #ebebeb;
+    background: #1b242d
+}
+:where(html[data-theme="dark"]) a.page-navigation-item:focus {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .page-navigation-genres-list .page-navigation-item {
+    color: #82b9ed
+}
+:where(html[data-theme="dark"]) .page-navigation-genres-list .page-navigation-item:hover:not(.active) {
+    color: #82b9ed
+}
+:where(html[data-theme="dark"]) .page-navigation-block-footer:before {
+    background-image: linear-gradient(transparent,#1f1f1f)
+}
+:where(html[data-theme="dark"]) .musicbox-track-list-icon.disconnected,
+:where(html[data-theme="dark"]) .musicbox-track-list-icon.pause,
+:where(html[data-theme="dark"]) .musicbox-track-list-icon.play {
+    color: #82b9ed
+}
+:where(html[data-theme="dark"]) .musicbox-track-list-item {
+    border-top: 1px solid rgba(255, 255, 255, 0.05)
+}
+:where(html[data-theme="dark"]) .player-slider::-webkit-slider-thumb {
+    border: 2px solid #292929;
+    box-shadow: 0 0 1px 1px rgba(255, 255, 255, 0.12)
+}
+:where(html[data-theme="dark"]) .player-control.active>.glyphicon:hover {
+    text-shadow: none
+}
+:where(html[data-theme="dark"]) .small-player .player-slider::-webkit-slider-thumb {
+    border: 2px solid #292929;
+    box-shadow: 0 0 1px 1px rgba(255, 255, 255, 0.12)
+}
+:where(html[data-theme="dark"]) .track-list-item.selected {
+    background: #242424
+}
+:where(html[data-theme="dark"]) .track-list-group-divider {
+    border-top: 1px dotted #4b4b4b
+}
+:where(html[data-theme="dark"]) .track-list-group-divider:before {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .tile__content .track-list-group-divider:before {
+    background-color: #212121
+}
+:where(html[data-theme="dark"]) .track-list-item-action,
+:where(html[data-theme="dark"]) .track-list-item-play {
+    color: #82b9ed
+}
+:where(html[data-theme="dark"]) .track-list-item.selected .track-list-item-play {
+    color: #82b9ed
+}
+:where(html[data-theme="dark"]) .track-list-item-action:hover,
+:where(html[data-theme="dark"]) .track-list-item-play:hover,
+:where(html[data-theme="dark"]) .track-list-item:hover .track-list-item-play {
+    color: #5fa6e8
+}
+:where(html[data-theme="dark"]) h1.main-title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) h2.main-title {
+    color: #c9c9c9
+}
+:where(html[data-theme="dark"]) .main-connect-close {
+    color: rgba(235, 235, 235, 0.5)
+}
+:where(html[data-theme="dark"]) .main-connect-text {
+    color: rgba(198, 193, 180, 0.7)
+}
+:where(html[data-theme="dark"]) .main-connect-text>a {
+    color: #c6c1b4
+}
+:where(html[data-theme="dark"]) .tile__cover {
+    background-color: #242424
+}
+:where(html[data-theme="dark"]) .tile__content {
+    border-top: 1px solid #3a3a3a;
+    border-bottom: 1px solid #3a3a3a;
+    background: #212121
+}
+:where(html[data-theme="dark"]) .tile.active:after {
+    border-bottom: 12px solid #3a3a3a
+}
+:where(html[data-theme="dark"]) .tile.active:before {
+    border-bottom: 11px solid #2e2e2e
+}
+:where(html[data-theme="dark"]) .share-track-artist {
+    color: #b5b5b5
+}
+:where(html[data-theme="dark"]) .add-to-playlist-container {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .coverflow-background:after {
+    background-image: -webkit-radial-gradient(center,ellipse cover,rgba(255, 255, 255, 0.12) 10%,#000 100%)
+}
+:where(html[data-theme="dark"]) .switch-network-connection {
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .switch-network-connection-vk {
+    background: #495869
+}
+/* Тёмная тема: сгенерировано из app.css (tools/darkgen.js) */
+:where(html[data-theme="dark"]) .page-navigation-settings.active {
+    color: #82b9ed
+}
+:where(html[data-theme="dark"]) .btn-default {
+    background: #1f2225;
+    border: 1px solid #383b3e;
+    color: #d4d4d4
+}
+:where(html[data-theme="dark"]) .btn-default:hover {
+    background: #23262a
+}
+:where(html[data-theme="dark"]) .vkm-restore {
+    color: #82b9ed
+}
+:where(html[data-theme="dark"]) .vkm-menu {
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .vkm-menu .menu-divider {
+    border-color: #313131
+}
+:where(html[data-theme="dark"]) .vkm-dialog {
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .vkm-spinner {
+    border: 2px solid #383b3e
+}
+:where(html[data-theme="dark"]) .vkm-diag td.ok {
+    color: #57c889
+}
+:where(html[data-theme="dark"]) .vkm-diag td.fail {
+    color: #df7c72
+}
+:where(html[data-theme="dark"]) .vkm-log {
+    background: #212121;
+    border: 1px solid #363636
+}

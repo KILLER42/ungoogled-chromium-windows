@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="24" viewBox="0 0 18 24">
+  <defs>
+    <style>
+      .cls-1 {
+        fill-rule: evenodd;
+        fill: #fff;
+      }
+    </style>
+  </defs>
+  <path id="Раскрыть" class="cls-1" d="M5.258,11.98L12.277,19l0.751-.751L6.009,11.229Zm0-.006,7.019-7.019L12.99,5.668,5.971,12.687Z"/>
+</svg>

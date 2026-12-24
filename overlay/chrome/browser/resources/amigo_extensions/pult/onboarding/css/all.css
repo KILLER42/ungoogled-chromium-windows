@@ -1,0 +1,858 @@
+/* Eric Meyer's Reset CSS v2.0 - http://cssreset.com */
+html, body, div, span, applet, object, iframe, h1, h2, h3, h4, h5, h6, p, blockquote, pre, a, abbr, acronym, address, big, cite, code, del, dfn, em, img, ins, kbd, q, s, samp, small, strike, strong, sub, sup, tt, var, b, u, i, center, dl, dt, dd, ol, ul, li, fieldset, form, label, legend, table, caption, tbody, tfoot, thead, tr, th, td, article, aside, canvas, details, embed, figure, figcaption, footer, header, hgroup, menu, nav, output, ruby, section, summary, time, mark, audio, video {
+  border: 0;
+  font-size: 100%;
+  font: inherit;
+  vertical-align: baseline;
+  margin: 0;
+  padding: 0; }
+
+article, aside, details, figcaption, figure, footer, header, hgroup, menu, nav, section {
+  display: block; }
+
+body {
+  line-height: 1; }
+
+ol, ul {
+  list-style: none; }
+
+blockquote, q {
+  quotes: none; }
+
+blockquote:before, blockquote:after, q:before, q:after {
+  content: none; }
+
+table {
+  border-collapse: collapse;
+  border-spacing: 0; }
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 400;
+  src: local("Open Sans"), url(../fonts/OpenSans-Regular.woff);
+  unicode-range: U400-45F, U490-491, U4B -4B 1, U2116; }
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 300;
+  src: local("Open Sans Light"), url(../fonts/OpenSans-Light.woff);
+  unicode-range: U400-45F, U490-491, U4B -4B 1, U2116; }
+
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 700;
+  src: local("Open Sans Bold"), url(../fonts/OpenSans-Bold.woff);
+  unicode-range: U400-45F, U490-491, U4B -4B 1, U2116; }
+
+html, body {
+  width: 100%;
+  height: 100%; }
+
+body {
+  background: #f0f0f1; }
+
+#app {
+  width: 100%;
+  height: 100%; }
+
+.app-container {
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 1280px;
+  min-height: 650px;
+  width: 100%;
+  height: 100%; }
+  .app-container > .header {
+    display: flex;
+    flex-grow: 1;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center; }
+    .app-container > .header .form-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 980px; }
+  .app-container > .center {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    width: 100%;
+    min-height: 515px;
+    max-height: 545px;
+    /* Two screens (two cases) */ }
+    .app-container > .center .screen-container {
+      width: 100%;
+      height: 485px;
+      /* One screen */
+      /* Three screens */ }
+      .app-container > .center .screen-container > .screen:nth-child(1):nth-last-child(1) {
+        left: calc(50% - 980px/2); }
+      .app-container > .center .screen-container > .screen:nth-child(1):nth-last-child(3) {
+        left: -930px; }
+        .app-container > .center .screen-container > .screen:nth-child(1):nth-last-child(3) .lens {
+          display: none; }
+      .app-container > .center .screen-container > .screen:nth-child(2):nth-last-child(2) {
+        left: calc(50% - 980px/2); }
+      .app-container > .center .screen-container > .screen:nth-child(3):nth-last-child(1) {
+        right: -930px; }
+        .app-container > .center .screen-container > .screen:nth-child(3):nth-last-child(1) .lens {
+          display: none; }
+    .app-container > .center .screen-container.first > .screen:nth-child(1):nth-last-child(2) {
+      left: calc(50% - 980px/2); }
+    .app-container > .center .screen-container.first > .screen:nth-child(2):nth-last-child(1) {
+      right: -930px; }
+      .app-container > .center .screen-container.first > .screen:nth-child(2):nth-last-child(1) .lens {
+        display: none; }
+    .app-container > .center .screen-container.last > .screen:nth-child(1):nth-last-child(2) {
+      left: -930px; }
+      .app-container > .center .screen-container.last > .screen:nth-child(1):nth-last-child(2) .lens {
+        display: none; }
+    .app-container > .center .screen-container.last > .screen:nth-child(2):nth-last-child(1) {
+      left: calc(50% - 980px/2); }
+    .app-container > .center > .paginator-container {
+      min-height: 30px;
+      max-height: 60px;
+      display: flex;
+      flex-grow: 1;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center; }
+  .app-container > .footer {
+    display: flex;
+    flex-grow: 1;
+    width: 980px;
+    justify-content: center;
+    align-items: flex-start;
+    position: relative; }
+    .app-container > .footer > .link-button {
+      position: absolute;
+      right: 0; }
+
+h1 {
+  font-family: 'Open Sans';
+  font-weight: 300;
+  font-size: 25px;
+  line-height: 1;
+  color: #000000; }
+
+label {
+  font-family: 'Open Sans';
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1; }
+
+.button, .link-button, .orange-button, .grey-button {
+  border: none;
+  outline: none;
+  cursor: pointer; }
+
+.button:disabled, .link-button:disabled, .orange-button:disabled, .grey-button:disabled {
+  transition: opacity 150ms linear;
+  opacity: 0.75;
+  cursor: default; }
+
+.link-button {
+  font-family: 'Open Sans';
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.8);
+  background: none;
+  height: 40px;
+  transition: color linear 0.1s;
+  vertical-align: bottom; }
+
+.link-button:hover {
+  color: rgba(0, 0, 0, 0.6); }
+
+.link-button:active {
+  color: rgba(0, 0, 0, 0.4); }
+
+.link-button.finish {
+  text-align: right; }
+
+.link-button.skip {
+  text-align: left; }
+
+.orange-button {
+  font-family: 'Open Sans';
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  text-transform: uppercase;
+  width: 235px;
+  height: 40px;
+  margin: 0 0 0 3px;
+  border-radius: 3px;
+  border: none;
+  color: white;
+  background-image: -webkit-linear-gradient(90deg, #ff6c13 0%, #ff8f28 100%); }
+
+.orange-button:hover {
+  background-image: -webkit-linear-gradient(90deg, #fd833a 0%, #ffbb28 100%); }
+
+.orange-button:active {
+  background-image: -webkit-linear-gradient(-90deg, #ff6c13 0%, #ff8f28 100%); }
+
+.grey-button {
+  font-family: 'Open Sans';
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  text-transform: uppercase;
+  width: 235px;
+  height: 40px;
+  margin: 0 3px 0 0;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  color: black;
+  background: none;
+  transition: color 150ms, border-color 150ms; }
+
+.grey-button:hover {
+  color: rgba(0, 0, 0, 0.7); }
+
+.grey-button:active {
+  color: black;
+  border-color: rgba(0, 0, 0, 0.35); }
+
+.form .form-item {
+  margin-bottom: 7px; }
+  .form .form-item .checkbox {
+    padding: 0;
+    margin: 0 7px 0 0;
+    vertical-align: middle; }
+
+.screen {
+  width: 980px;
+  height: 485px;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch; }
+  .screen > .screen-body {
+    flex-grow: 1;
+    display: flex;
+    align-items: stretch; }
+    .screen > .screen-body > .left-side {
+      width: 540px;
+      position: relative;
+      margin: 65px 0 25px 30px; }
+      .screen > .screen-body > .left-side > .image {
+        position: absolute; }
+    .screen > .screen-body > .right-side {
+      margin-top: 50px;
+      width: 350px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center; }
+      .screen > .screen-body > .right-side > .title {
+        font-family: 'Open Sans';
+        font-weight: 300;
+        font-size: 40px;
+        line-height: 1;
+        color: #ffffff;
+        margin-bottom: 15px; }
+      .screen > .screen-body > .right-side > .description {
+        font-family: 'Open Sans';
+        font-weight: 300;
+        font-size: 16px;
+        line-height: 24px;
+        color: rgba(255, 255, 255, 0.8);
+        margin-bottom: 15px; }
+      .screen > .screen-body > .right-side > .action-block {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-left: -12px; }
+        .screen > .screen-body > .right-side > .action-block .help {
+          font-family: 'Open Sans';
+          font-weight: 300;
+          font-size: 12px;
+          line-height: 16px;
+          transition: color 250ms linear;
+          margin: 0 19px;
+          padding-bottom: 19px;
+          color: rgba(255, 255, 255, 0.8); }
+        .screen > .screen-body > .right-side > .action-block .help.faded {
+          color: rgba(255, 255, 255, 0.4); }
+  .screen > .taskbar {
+    position: relative;
+    width: 100%;
+    height: 50px;
+    background-color: rgba(0, 0, 0, 0.25);
+    background-repeat: no-repeat;
+    background-position: 13px 5px; }
+    .screen > .taskbar > .lens {
+      width: 185px;
+      height: 185px;
+      position: absolute;
+      top: -64px;
+      background-repeat: no-repeat; }
+
+.screen.mail {
+  background: #0a5add; }
+  .screen.mail .left-side > .image.app {
+    top: 0;
+    right: 35px; }
+  .screen.mail .left-side > .image.tile {
+    bottom: 35px;
+    left: 0; }
+  .screen.mail .left-side > .image.notification {
+    top: 93px;
+    left: 335px; }
+  .screen.mail .left-side > .image.check {
+    right: 125px;
+    bottom: 0; }
+  .screen.mail > .taskbar {
+    background-image: url(../img/email-icons.png); }
+    .screen.mail > .taskbar > .lens {
+      background-image: url(../img/mail-lens.png);
+      left: 0; }
+
+.screen.music {
+  background: #3d9807; }
+  .screen.music .left-side > .image.app {
+    top: 0;
+    right: 35px; }
+  .screen.music .left-side > .image.tile {
+    bottom: 35px;
+    left: 0; }
+  .screen.music .left-side > .image.check {
+    right: 125px;
+    bottom: 0; }
+  .screen.music > .taskbar {
+    background-image: url(../img/music-icons.png); }
+    .screen.music > .taskbar > .lens {
+      background-image: url(../img/music-lens.png);
+      left: 50px; }
+
+.screen.vk {
+  background: #124273; }
+  .screen.vk .left-side > .image.app {
+    left: 30px;
+    top: 54px; }
+  .screen.vk .left-side > .image.check {
+    right: 60px;
+    bottom: 30px; }
+  .screen.vk > .taskbar {
+    background-image: url(../img/social-icons.png); }
+    .screen.vk > .taskbar > .lens {
+      background-image: url(../img/vk-lens.png);
+      left: 108px; }
+
+.screen.ok {
+  background: #bd4d0a; }
+  .screen.ok .left-side > .image.app {
+    left: 30px;
+    top: 54px; }
+  .screen.ok .left-side > .image.check {
+    right: 60px;
+    bottom: 30px; }
+  .screen.ok > .taskbar {
+    background-image: url(../img/social-icons.png); }
+    .screen.ok > .taskbar > .lens {
+      background-image: url(../img/ok-lens.png);
+      left: 167px; }
+
+.screen.mm {
+  background: #0040a9; }
+  .screen.mm .left-side > .image.app {
+    left: 30px;
+    top: 54px; }
+  .screen.mm .left-side > .image.check {
+    right: 60px;
+    bottom: 30px; }
+  .screen.mm > .taskbar {
+    background-image: url(../img/social-icons.png); }
+    .screen.mm > .taskbar > .lens {
+      background-image: url(../img/mm-lens.png);
+      left: 224px; }
+
+.screen.thankyou {
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center; }
+  .screen.thankyou > h2 {
+    font-family: 'Open Sans';
+    font-weight: 300;
+    font-size: 40px;
+    line-height: 1;
+    color: rgba(0, 0, 0, 0.8);
+    background: url(../img/amigo-icon.png) center center no-repeat;
+    padding-top: 200px;
+    margin-bottom: 60px;
+    z-index: 0; }
+  .screen.thankyou > .fly {
+    width: 241px;
+    height: 160px;
+    position: absolute;
+    left: calc(50% - 120.5px);
+    bottom: 0;
+    transition: opacity 300ms linear;
+    opacity: 0;
+     }
+  .screen.thankyou > .fly.active {
+    opacity: 1; }
+
+.screen.minigames {
+  background: #009966; }
+  .screen.minigames .left-side > .image.app {
+    left: 30px;
+    top: 54px; }
+  .screen.minigames .left-side > .image.check {
+    right: 60px;
+    bottom: 30px; }
+  .screen.minigames > .taskbar {
+    background-image: url(../img/minigames-icons.png); }
+    .screen.minigames > .taskbar > .lens {
+      background-image: url(../img/minigames-lens.png);
+      left: 283px; }
+
+.paginator {
+  list-style-type: none; }
+  .paginator > .dot {
+    margin: 0 3px;
+    background: rgba(0, 0, 0, 0.15);
+    width: 10px;
+    height: 10px;
+    border-radius: 100%;
+    transition: background-color 0.15s linear;
+    display: inline-block; }
+  .paginator > .dot:first-child {
+    margin: 0 3px 0 0; }
+  .paginator > .dot:last-child {
+    margin: 0 0 0 3px; }
+  .paginator > .dot.active {
+    background: rgba(0, 0, 0, 0.4); }
+
+.toggle-button {
+  position: relative;
+  min-width: 124px;
+  min-height: 134px;
+  cursor: pointer; }
+  .toggle-button .icon {
+    position: absolute;
+    cursor: pointer;
+    left: 12px;
+    box-sizing: content-box;
+    width: 88px;
+    height: 98px;
+    outline: none;
+    background-repeat: no-repeat;
+    background-color: transparent;
+    background-position: 0 0;
+    border: solid 4px transparent;
+    border-radius: 15px;
+    opacity: 0.6;
+    transition: opacity 150ms linear, border-color 150ms linear, -webkit-filter 150ms linear; }
+  .toggle-button .check {
+    position: absolute;
+    right: -15px;
+    bottom: -15px;
+    min-width: 38px;
+    min-height: 38px;
+    background-repeat: no-repeat;
+    background-position-x: 0;
+    background-image: url(../img/check-spritesheet.png); }
+
+.toggle-button.shadowed {
+  background-repeat: no-repeat;
+  background-position: 2px 120px;
+  background-image: url(../img/icon-shadow.png); }
+
+.toggle-button.checked .icon {
+  border-color: white;
+  opacity: 1.0; }
+
+.toggle-button.checked .check {
+  background-position-x: -38px; }
+
+.toggle-button.checked.music .icon {
+  border-color: #c9c9c9; }
+
+.toggle-button:hover .icon {
+  -webkit-filter: brightness(1.3); }
+
+.toggle-button:hover .check {
+  background-position-y: -38px; }
+
+.toggle-button:active .icon {
+  -webkit-filter: brightness(1); }
+
+.toggle-button:active .check {
+  background-position-y: -76px; }
+
+.toggle-button.mail .icon {
+  background-image: url(../img/mail-icon.png); }
+
+.toggle-button.music .icon {
+  background-image: url(../img/music-icon.png); }
+
+.toggle-button.vk .icon {
+  background-image: url(../img/vk-icon.png); }
+
+.toggle-button.ok .icon {
+  background-image: url(../img/ok-icon.png); }
+
+.toggle-button.mm .icon {
+  background-image: url(../img/mm-icon.png); }
+
+@-webkit-keyframes fadeIn {
+  0% {
+    opacity: 0; }
+  100% {
+    opacity: 1.0; } }
+
+@-webkit-keyframes fadeOut {
+  0% {
+    opacity: 1.0; }
+  100% {
+    opacity: 0;
+    visibility: hidden; } }
+
+@-webkit-keyframes slideFromRight {
+  from {
+    left: calc(100% - 50px); }
+  to {
+    left: calc(50% - 490px); } }
+
+@-webkit-keyframes slideFromLeft {
+  from {
+    left: calc(0% - 930px); }
+  to {
+    left: calc(50% - 490px); } }
+
+@-webkit-keyframes slideToLeft {
+  from {
+    left: calc(50% - 490px); }
+  to {
+    left: -930px; } }
+
+@-webkit-keyframes slideToRight {
+  from {
+    right: calc(50% - 490px); }
+  to {
+    right: -930px; } }
+
+@-webkit-keyframes slideInactiveFromRight {
+  from {
+    right: -980px; }
+  to {
+    right: -930px; } }
+
+@-webkit-keyframes slideInactiveToRight {
+  from {
+    left: calc(50% - 980px / 2); }
+  to {
+    left: -930px; } }
+
+@-webkit-keyframes slideInactiveFromLeft {
+  from {
+    left: -980px; }
+  to {
+    left: -930px; } }
+
+@-webkit-keyframes slideInactiveToLeft {
+  from {
+    left: -930px; }
+  to {
+    left: -980px; } }
+
+@-webkit-keyframes appImageAnimation {
+  0% {
+    opacity: 0.0;
+    -webkit-transform: translate(0, -500px); }
+  100% {
+    opacity: 1.0;
+    -webkit-transform: translate(0, 0); } }
+
+@-webkit-keyframes tileImageAnimation {
+  0% {
+    opacity: 0.0;
+    -webkit-transform: translate(-500px, 0); }
+  100% {
+    opacity: 1.0;
+    -webkit-transform: translate(0, 0); } }
+
+@-webkit-keyframes notificationAnimation {
+  0% {
+    -webkit-transform: scale(0); }
+  100% {
+    -webkit-transform: scale(1); } }
+
+@-webkit-keyframes checkAnimation {
+  0% {
+    -webkit-transform: scale(0); }
+  100% {
+    -webkit-transform: scale(1); } }
+
+@-webkit-keyframes toggleSlideAnimation {
+  0% {
+    opacity: 0;
+    -webkit-transform: translate(500px, 0); }
+  100% {
+    opacity: 1;
+    -webkit-transform: translate(0, 0); } }
+
+@-webkit-keyframes lensAnimation {
+  0% {
+    -webkit-transform: scale(0); }
+  100% {
+    -webkit-transform: scale(1); } }
+
+@-webkit-keyframes toggleButtonAnimation {
+  0% {
+    -webkit-transform: scale(0); } }
+
+@-webkit-keyframes borderAnimation {
+  0% {
+    opacity: 0.6;
+    border-color: transparent; }
+  25% {
+    opacity: 0.6;
+    border-color: transparent; } }
+
+@-webkit-keyframes checkAnimation {
+  0% {
+    transform: scale(0); }
+  100% {
+    transform: scale(1); } }
+
+.form-container.hidden {
+  -webkit-animation-name: fadeOut;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: forwards;
+  -webkit-animation-delay: 0ms; }
+
+.screen.mail:nth-child(1):nth-last-child(1) .image.notification, .screen-container.middle .screen.mail:nth-child(2):nth-last-child(2) .image.notification, .screen-container.first .screen.mail:nth-child(1):nth-last-child(2) .image.notification, .screen-container.last .screen.mail:nth-child(2):nth-last-child(1) .image.notification {
+  will-change: transform;
+  -webkit-animation-name: notificationAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 700ms;
+  -webkit-animation-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+.screen.mail:nth-child(1):nth-last-child(1) .image.app, .screen-container.middle .screen.mail:nth-child(2):nth-last-child(2) .image.app, .screen-container.first .screen.mail:nth-child(1):nth-last-child(2) .image.app, .screen-container.last .screen.mail:nth-child(2):nth-last-child(1) .image.app {
+  will-change: transform, opacity;
+  -webkit-animation-name: appImageAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 500ms;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+
+.screen.mail:nth-child(1):nth-last-child(1) .image.tile, .screen-container.middle .screen.mail:nth-child(2):nth-last-child(2) .image.tile, .screen-container.first .screen.mail:nth-child(1):nth-last-child(2) .image.tile, .screen-container.last .screen.mail:nth-child(2):nth-last-child(1) .image.tile {
+  will-change: transform, opacity;
+  -webkit-animation-name: tileImageAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 400ms;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+
+.screen.mail:nth-child(1):nth-last-child(1) .image.check, .screen-container.middle .screen.mail:nth-child(2):nth-last-child(2) .image.check, .screen-container.first .screen.mail:nth-child(1):nth-last-child(2) .image.check, .screen-container.last .screen.mail:nth-child(2):nth-last-child(1) .image.check {
+  will-change: transform;
+  -webkit-animation-name: checkAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 800ms;
+  -webkit-animation-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+.screen.mail:nth-child(1):nth-last-child(1) .lens, .screen-container.middle .screen.mail:nth-child(2):nth-last-child(2) .lens, .screen-container.first .screen.mail:nth-child(1):nth-last-child(2) .lens, .screen-container.last .screen.mail:nth-child(2):nth-last-child(1) .lens {
+  will-change: transform;
+  -webkit-animation-name: lensAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 1200ms;
+  -webkit-animation-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+.screen.music:nth-child(1):nth-last-child(1) .image.app, .screen-container.middle .screen.music:nth-child(2):nth-last-child(2) .image.app, .screen-container.first .screen.music:nth-child(1):nth-last-child(2) .image.app, .screen-container.last .screen.music:nth-child(2):nth-last-child(1) .image.app {
+  will-change: transform, opacity;
+  -webkit-animation-name: appImageAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 500ms;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+
+.screen.music:nth-child(1):nth-last-child(1) .image.tile, .screen-container.middle .screen.music:nth-child(2):nth-last-child(2) .image.tile, .screen-container.first .screen.music:nth-child(1):nth-last-child(2) .image.tile, .screen-container.last .screen.music:nth-child(2):nth-last-child(1) .image.tile {
+  will-change: transform, opacity;
+  -webkit-animation-name: tileImageAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 400ms;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+
+.screen.music:nth-child(1):nth-last-child(1) .image.check, .screen-container.middle .screen.music:nth-child(2):nth-last-child(2) .image.check, .screen-container.first .screen.music:nth-child(1):nth-last-child(2) .image.check, .screen-container.last .screen.music:nth-child(2):nth-last-child(1) .image.check {
+  will-change: transform;
+  -webkit-animation-name: checkAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 600ms;
+  -webkit-animation-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+.screen.music:nth-child(1):nth-last-child(1) .lens, .screen-container.middle .screen.music:nth-child(2):nth-last-child(2) .lens, .screen-container.first .screen.music:nth-child(1):nth-last-child(2) .lens, .screen-container.last .screen.music:nth-child(2):nth-last-child(1) .lens {
+  will-change: transform;
+  -webkit-animation-name: lensAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 1000ms;
+  -webkit-animation-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+.screen.vk:nth-child(1):nth-last-child(1) .image.app, .screen-container.middle .screen.vk:nth-child(2):nth-last-child(2) .image.app, .screen-container.first .screen.vk:nth-child(1):nth-last-child(2) .image.app, .screen-container.last .screen.vk:nth-child(2):nth-last-child(1) .image.app,
+.screen.ok:nth-child(1):nth-last-child(1) .image.app, .screen-container.middle .screen.ok:nth-child(2):nth-last-child(2) .image.app, .screen-container.first .screen.ok:nth-child(1):nth-last-child(2) .image.app, .screen-container.last .screen.ok:nth-child(2):nth-last-child(1) .image.app,
+.screen.mm:nth-child(1):nth-last-child(1) .image.app, .screen-container.middle .screen.mm:nth-child(2):nth-last-child(2) .image.app, .screen-container.first .screen.mm:nth-child(1):nth-last-child(2) .image.app, .screen-container.last .screen.mm:nth-child(2):nth-last-child(1) .image.app,
+.screen.minigames:nth-child(1):nth-last-child(1) .image.app, .screen-container.middle .screen.minigames:nth-child(2):nth-last-child(2) .image.app, .screen-container.first .screen.minigames:nth-child(1):nth-last-child(2) .image.app, .screen-container.last .screen.minigames:nth-child(2):nth-last-child(1) .image.app {
+  will-change: transform, opacity;
+  -webkit-animation-name: appImageAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 400ms;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+
+.screen.vk:nth-child(1):nth-last-child(1) .image.check, .screen-container.middle .screen.vk:nth-child(2):nth-last-child(2) .image.check, .screen-container.first .screen.vk:nth-child(1):nth-last-child(2) .image.check, .screen-container.last .screen.vk:nth-child(2):nth-last-child(1) .image.check,
+.screen.ok:nth-child(1):nth-last-child(1) .image.check, .screen-container.middle .screen.ok:nth-child(2):nth-last-child(2) .image.check, .screen-container.first .screen.ok:nth-child(1):nth-last-child(2) .image.check, .screen-container.last .screen.ok:nth-child(2):nth-last-child(1) .image.check,
+.screen.mm:nth-child(1):nth-last-child(1) .image.check, .screen-container.middle .screen.mm:nth-child(2):nth-last-child(2) .image.check, .screen-container.first .screen.mm:nth-child(1):nth-last-child(2) .image.check, .screen-container.last .screen.mm:nth-child(2):nth-last-child(1) .image.check,
+.screen.minigames:nth-child(1):nth-last-child(1) .image.check, .screen-container.middle .screen.minigames:nth-child(2):nth-last-child(2) .image.check, .screen-container.first .screen.minigames:nth-child(1):nth-last-child(2) .image.check, .screen-container.last .screen.minigames:nth-child(2):nth-last-child(1) .image.check {
+  will-change: transform;
+  -webkit-animation-name: checkAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 500ms;
+  -webkit-animation-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+.screen.vk:nth-child(1):nth-last-child(1) .lens, .screen-container.middle .screen.vk:nth-child(2):nth-last-child(2) .lens, .screen-container.first .screen.vk:nth-child(1):nth-last-child(2) .lens, .screen-container.last .screen.vk:nth-child(2):nth-last-child(1) .lens,
+.screen.ok:nth-child(1):nth-last-child(1) .lens, .screen-container.middle .screen.ok:nth-child(2):nth-last-child(2) .lens, .screen-container.first .screen.ok:nth-child(1):nth-last-child(2) .lens, .screen-container.last .screen.ok:nth-child(2):nth-last-child(1) .lens,
+.screen.mm:nth-child(1):nth-last-child(1) .lens, .screen-container.middle .screen.mm:nth-child(2):nth-last-child(2) .lens, .screen-container.first .screen.mm:nth-child(1):nth-last-child(2) .lens, .screen-container.last .screen.mm:nth-child(2):nth-last-child(1) .lens,
+.screen.minigames:nth-child(1):nth-last-child(1) .lens, .screen-container.middle .screen.minigames:nth-child(2):nth-last-child(2) .lens, .screen-container.first .screen.minigames:nth-child(1):nth-last-child(2) .lens, .screen-container.last .screen.minigames:nth-child(2):nth-last-child(1) .lens {
+  will-change: transform;
+  -webkit-animation-name: lensAnimation;
+  -webkit-animation-duration: 200ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 900ms;
+  -webkit-animation-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+/*
+  Slide animations left to right
+*/
+.screen-container.first.right .screen:nth-child(1):nth-last-child(2) {
+  will-change: opacity;
+  -webkit-animation-name: fadeIn;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+
+.screen-container.first.right .screen:nth-child(2):nth-last-child(1) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideInactiveFromRight;
+  -webkit-animation-duration: 250ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 250ms; }
+
+.screen-container.middle.right .screen:nth-child(1):nth-last-child(3) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideToLeft;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }
+
+.screen-container.middle.right .screen:nth-child(2):nth-last-child(2) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideFromRight;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }
+
+.screen-container.middle.right .screen:nth-child(3):nth-last-child(1) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideInactiveFromRight;
+  -webkit-animation-duration: 250ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 250ms; }
+
+.screen-container.last.right .screen:nth-child(1):nth-last-child(2) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideToLeft;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }
+
+.screen-container.last.right .screen:nth-child(2):nth-last-child(1) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideFromRight;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }
+
+/*
+  Slide animations right to left
+*/
+.screen-container.first.left .screen:nth-child(1):nth-last-child(2) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideFromLeft;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }
+
+.screen-container.first.left .screen:nth-child(2):nth-last-child(1) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideToRight;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }
+
+.screen-container.middle.left .screen:nth-child(1):nth-last-child(3) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideInactiveFromLeft;
+  -webkit-animation-duration: 250ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 250ms; }
+
+.screen-container.middle.left .screen:nth-child(2):nth-last-child(2) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideFromLeft;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }
+
+.screen-container.middle.left .screen:nth-child(3):nth-last-child(1) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideToRight;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }
+
+.screen-container.last.left .screen:nth-child(1):nth-last-child(2) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideInactiveFromLeft;
+  -webkit-animation-duration: 250ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 250ms; }
+
+.screen-container.last.left .screen:nth-child(2):nth-last-child(1) {
+  will-change: left, right;
+  -webkit-animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  -webkit-animation-name: slideFromLeft;
+  -webkit-animation-duration: 300ms;
+  -webkit-animation-fill-mode: backwards;
+  -webkit-animation-delay: 0ms; }

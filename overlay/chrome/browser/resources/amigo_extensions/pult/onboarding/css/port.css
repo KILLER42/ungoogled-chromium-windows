@@ -1,0 +1,5 @@
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 80px); max-width: 560px; padding: 12px 20px; border-radius: 6px; background: #222; color: #fff; font: 14px "Open Sans", Arial, sans-serif; opacity: 0; transition: all .3s; z-index: 99; }
+#toast.show { transform: translate(-50%, 0); opacity: 1; }
+html[data-theme="dark"], html[data-theme="dark"] body { background: #1b1c1e; color: #e8e8e8; }
+html[data-theme="dark"] h1, html[data-theme="dark"] label, html[data-theme="dark"] .link-button { color: #e8e8e8; }
+html[data-theme="dark"] .grey-button { background: #2c2f33; color: #e8e8e8; border-color: #555; }

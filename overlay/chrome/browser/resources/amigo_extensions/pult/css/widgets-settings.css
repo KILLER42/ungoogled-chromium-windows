@@ -1,0 +1,25 @@
+/* "Настройки пульта" -> "Виджеты" (weather & currency) */
+.widgets-settings { box-sizing: border-box; width: 100%; height: 100%; overflow-y: auto; padding: 30px 40px; display: flex; flex-wrap: wrap; gap: 30px 60px; align-content: flex-start; color: rgba(255,255,255,.85); font-size: 14px; }
+.widgets-settings .ws-block { flex: 1 1 360px; max-width: 520px; }
+.widgets-settings .ws-title { margin: 0 0 18px; font-size: 18px; font-weight: 600; color: #fff; }
+.widgets-settings .ws-radio { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+.widgets-settings .ws-radio input { margin: 0; width: 16px; height: 16px; accent-color: #0a7cff; cursor: pointer; }
+.widgets-settings .ws-city { position: relative; margin: 4px 0 14px 26px; }
+.widgets-settings input.city-input, .widgets-settings select { box-sizing: border-box; width: 100%; height: 36px; padding: 0 10px; border: 1px solid rgba(255,255,255,.2); border-radius: 3px; background: #262626; color: #fff; font: inherit; outline: none; }
+.widgets-settings input.city-input:focus, .widgets-settings select:focus { border-color: #0a7cff; }
+.widgets-settings select option { background: #262626; color: #fff; }
+.widgets-settings .ws-city-results { list-style: none; margin: 4px 0 0; padding: 4px 0; background: #262626; border: 1px solid rgba(255,255,255,.2); border-radius: 3px; max-height: 260px; overflow-y: auto; }
+.widgets-settings .ws-city-results li { padding: 8px 12px; cursor: pointer; }
+.widgets-settings .ws-city-results li:hover { background: #0a7cff; color: #fff; }
+.widgets-settings .ws-field { display: block; margin-bottom: 14px; }
+.widgets-settings .ws-label { display: block; margin-bottom: 6px; color: rgba(255,255,255,.6); }
+.widgets-settings .ws-current { margin: 6px 0 10px; }
+.widgets-settings .ws-current b { color: #fff; }
+.widgets-settings .ws-source, .widgets-settings .ws-hint { color: rgba(255,255,255,.5); }
+.widgets-settings .ws-hint, .widgets-settings .ws-error { margin-top: 6px; }
+.widgets-settings .ws-error { color: #ff6b6b; }
+.widgets-settings .ws-note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: rgba(255,255,255,.45); }
+.widgets-tab .tab-icon { flex-shrink: 0; width: 24px; height: 19px; }
+.widgets-tab .tab-icon svg { display: block; }
+.appearance-tab .tab-icon { flex-shrink: 0; width: 24px; height: 19px; }
+.appearance-tab .tab-icon svg { display: block; }

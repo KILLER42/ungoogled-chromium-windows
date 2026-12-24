@@ -1,0 +1,37 @@
+/* Тёмная тема: сгенерировано из index.css (tools/darkgen.js) */
+:where(html[data-theme="dark"]) ::-webkit-scrollbar {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) ::-webkit-scrollbar-thumb {
+    background-color: #2b2b2b;
+    border-left: 3px solid #292929;
+    border-right: 1px solid #292929
+}
+:where(html[data-theme="dark"]) .navigation {
+    border-bottom: 1px solid #343434
+}
+:where(html[data-theme="dark"]) .navigation>.items-navigation>.item-navigation>button>.text-navigation {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .list>.history {
+    border-top: 1px solid #343434
+}
+:where(html[data-theme="dark"]) .list>.history>.title {
+    color: rgba(235, 235, 235, 0.75)
+}
+:where(html[data-theme="dark"]) .window {
+    border-bottom: 1px solid #343434
+}
+:where(html[data-theme="dark"]) .window>.open-all-button>.title {
+    color: rgba(235, 235, 235, 0.75)
+}
+:where(html[data-theme="dark"]) .tab>.title-wrapper>.title {
+    color: rgba(235, 235, 235, 0.75)
+}
+:where(html[data-theme="dark"]) .tab.active {
+    background-color: #262626
+}
+/* ручные правки: tabs */
+/* фон как у общего меню кнопки на панели */
+html[data-theme="dark"] body { background: #1f2124; }
+html[data-theme="dark"] .tab > .button-close > .icon-close { filter: invert(1); }

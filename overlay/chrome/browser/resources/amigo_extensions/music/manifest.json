@@ -1,0 +1,78 @@
+{
+  "manifest_version": 3,
+  "name": "Амиго — музыка ВКонтакте",
+  "short_name": "Музыка ВК",
+  "version": "1.0.1",
+  "minimum_chrome_version": "116",
+  "description": "Плеер «Моей музыки» ВКонтакте: поиск, плейлисты, подборки, фоновое воспроизведение. Без рекламы и аналитики.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA48IqtrVbVkDQeED2RfC7EPr1bL+FKJFzfPPddD/8ZrQM1iSKxyVcbbTDeiJubj9QUhFhMgH8T3JKbjRUKOqSTvz4JPyOXA3SZYo6/8SFSLfiHWgtN6WxT8PR3Pb69Kn0UIXGfXAgOBm64mCdweZNikas+0HaCuBYkvCyyBB7ZBxX5dtNYEs/Fv92Gjkb5zFgVwlyUGhgb3jrx0ExZrzV/aO3GqbY8KcX7F2TW6WsJXl87M/v9CB7mB75FhLHOTzL5aL6ABWeQ+RLdcHKao+Qpem8iG5ePnaEq6kJpRTGfVXVqatSs89axjkh4fyjrPp4YqUo/oKrp9SBD7QLWKvPHQIDAQAB",
+  "icons": {
+    "16": "img/icon16.png",
+    "32": "img/icon32.png",
+    "48": "img/icon48.png",
+    "128": "img/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Музыка ВКонтакте",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "img/icon16.png",
+      "32": "img/icon32.png",
+      "48": "img/icon48.png"
+    }
+  },
+  "options_ui": {
+    "page": "app.html#settings",
+    "open_in_tab": true
+  },
+  "commands": {
+    "toggle-play": {
+      "suggested_key": {
+        "default": "MediaPlayPause"
+      },
+      "description": "Играть / пауза",
+      "global": true
+    },
+    "next-track": {
+      "suggested_key": {
+        "default": "MediaNextTrack"
+      },
+      "description": "Следующий трек",
+      "global": true
+    },
+    "prev-track": {
+      "suggested_key": {
+        "default": "MediaPrevTrack"
+      },
+      "description": "Предыдущий трек",
+      "global": true
+    }
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "offscreen",
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "https://*.vk.ru/*",
+    "https://*.vk.com/*",
+    "https://*.vk.me/*",
+    "https://*.vkuser.net/*",
+    "https://*.vkuseraudio.net/*",
+    "https://*.vkuseraudio.ru/*",
+    "https://*.vkuseraudio.com/*",
+    "https://*.vkuser.ru/*",
+    "https://*.okcdn.ru/*",
+    "https://*.mycdn.me/*",
+    "https://*.userapi.com/*",
+    "https://*.vk-cdn.net/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

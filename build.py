@@ -233,6 +233,10 @@ def main():
             patch_bin_path=(source_tree / _PATCH_BIN_RELPATH)
         )
 
+        # Add files which cannot be a part of a patch (icons, built-in extensions)
+        get_logger().info('Copying overlay files...')
+        shutil.copytree(_ROOT_DIR / 'overlay', source_tree, dirs_exist_ok=True)
+
         # Substitute domains
         domain_substitution_list = (_ROOT_DIR / 'ungoogled-chromium' / 'domain_substitution.list') if args.tarball else (_ROOT_DIR  / 'domain_substitution.list')
         domain_substitution.apply_substitution(

@@ -1,0 +1,352 @@
+/* Тёмная тема: сгенерировано из main.css (tools/darkgen.js) */
+:where(html[data-theme="dark"]) .secondary-button {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .secondary-button:hover {
+    color: #3c89fd
+}
+:where(html[data-theme="dark"]) .secondary-button:active {
+    color: #367dea
+}
+:where(html[data-theme="dark"]) .dialog-close-button .close-icon path,
+:where(html[data-theme="dark"]) .ngdialog-close .close-icon path {
+    fill: #c3c3c3
+}
+:where(html[data-theme="dark"]) .dropdown-wrapper {
+    background: #1c1c1c;
+    border: 1px solid #4d4d50
+}
+:where(html[data-theme="dark"]) .dropdown-label-text {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .dropdown {
+    background: #1c1c1c;
+    border: 1px solid #4d4d50
+}
+:where(html[data-theme="dark"]) .dropdown-list::-webkit-scrollbar-track-piece {
+    background: rgba(84, 84, 84, 0.3)
+}
+:where(html[data-theme="dark"]) .dropdown-list::-webkit-scrollbar-thumb {
+    background-color: #4d4d4d;
+    border-top-color: #292929;
+    border-bottom-color: #292929
+}
+:where(html[data-theme="dark"]) .dropdown-list::-webkit-scrollbar-thumb:hover,
+:where(html[data-theme="dark"]) .dropdown-list::-webkit-scrollbar-thumb:active {
+    background-color: #5b5b5b
+}
+:where(html[data-theme="dark"]) .dropdown-item-text {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .close-icon path {
+    fill: #ebebeb
+}
+html:where([data-theme="dark"]) {
+    background: #272727
+}
+:where(html[data-theme="dark"]) .restore-block {
+    background: #1c1c1c;
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .restore-block button {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .restore-block button.link:hover {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .email-avatar {
+    border: 2px solid #292929;
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .media-header {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .drag-zone.dragged-in .drag-slider path {
+    fill: #ebebeb
+}
+:where(html[data-theme="dark"]) .content-overlay {
+    background: #272727
+}
+:where(html[data-theme="dark"]) .search-form {
+    background: #222222
+}
+:where(html[data-theme="dark"]) .search-input {
+    border: 1px solid rgba(255, 255, 255, 0.15)
+}
+:where(html[data-theme="dark"]) .search-button {
+    border-left: 1px solid #313131;
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .internet-search .search-form {
+    background: #222222
+}
+:where(html[data-theme="dark"]) .internet-search .search-form.focused .search-button {
+    border-left: 1px solid rgba(255, 255, 255, 0.18)
+}
+:where(html[data-theme="dark"]) .internet-search .search-input {
+    border: 1px solid rgba(255, 255, 255, 0.15)
+}
+:where(html[data-theme="dark"]) .internet-search .search-input::-webkit-input-placeholder {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .internet-search .search-button {
+    border: 1px solid rgba(255, 255, 255, 0.15)
+}
+:where(html[data-theme="dark"]) .search-example {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .search-example-link {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .suggests-container {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .site-suggest-title {
+    color: #208af4
+}
+:where(html[data-theme="dark"]) .favorites-title {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .themes-button:first-child {
+    border-bottom: 1px solid rgba(41, 41, 41, 0.1)
+}
+:where(html[data-theme="dark"]) .themes-button-action {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .themes-right::-webkit-scrollbar-thumb {
+    background-color: #4d4d4d
+}
+:where(html[data-theme="dark"]) .themes-right::-webkit-scrollbar-thumb:hover,
+:where(html[data-theme="dark"]) .themes-right::-webkit-scrollbar-thumb:active {
+    background-color: #5b5b5b
+}
+:where(html[data-theme="dark"]) .themes-content::-webkit-scrollbar-thumb {
+    background-color: #4d4d4d
+}
+:where(html[data-theme="dark"]) .themes-content::-webkit-scrollbar-thumb:hover,
+:where(html[data-theme="dark"]) .themes-content::-webkit-scrollbar-thumb:active {
+    background-color: #5b5b5b
+}
+:where(html[data-theme="dark"]) .theme-action:hover .theme-action-title,
+:where(html[data-theme="dark"]) .theme-action:active .theme-action-title {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .theme-action-title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .upload-theme-action label {
+    border: 1px solid rgba(41, 41, 41, 0.2)
+}
+:where(html[data-theme="dark"]) .upload-theme-action .theme-action-title {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .authors-title {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1)
+}
+:where(html[data-theme="dark"]) .author-link {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .ngdialog-content {
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .dialog-wrapper {
+    background: #272727
+}
+:where(html[data-theme="dark"]) .dialog-wrapper::-webkit-scrollbar-track-piece {
+    background: rgba(84, 84, 84, 0.3)
+}
+:where(html[data-theme="dark"]) .dialog-wrapper::-webkit-scrollbar-thumb {
+    background-color: #4d4d4d;
+    border-top-color: #353535;
+    border-bottom-color: #353535
+}
+:where(html[data-theme="dark"]) .dialog-wrapper::-webkit-scrollbar-thumb:hover,
+:where(html[data-theme="dark"]) .dialog-wrapper::-webkit-scrollbar-thumb:active {
+    background-color: #5b5b5b
+}
+:where(html[data-theme="dark"]) .dialog-title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .dialog-error {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .add-site-input::-webkit-input-placeholder {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .presets-dialog .ngdialog-content {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .presets-description-title {
+    color: #d4d4d4
+}
+:where(html[data-theme="dark"]) .presets-description-text {
+    color: rgba(212, 212, 212, 0.8)
+}
+:where(html[data-theme="dark"]) .horo-settings-title {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1)
+}
+:where(html[data-theme="dark"]) .birthday-text {
+    color: rgba(235, 235, 235, 0.6)
+}
+:where(html[data-theme="dark"]) .settings-dialog .ngdialog-content {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .settings-header-title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .settings-close-block {
+    border-left: 1px solid #3c3c3c
+}
+:where(html[data-theme="dark"]) .settings-left {
+    border-right: 1px solid rgba(41, 41, 41, 0.1)
+}
+:where(html[data-theme="dark"]) .presets-settings-content::-webkit-scrollbar-thumb {
+    background-color: #4d4d4d
+}
+:where(html[data-theme="dark"]) .presets-settings-content::-webkit-scrollbar-thumb:hover,
+:where(html[data-theme="dark"]) .presets-settings-content::-webkit-scrollbar-thumb:active {
+    background-color: #5b5b5b
+}
+@media only screen and (max-width: 1279px), (max-height: 600px) {
+    :where(html[data-theme="dark"]) .bubble {
+        border: 3px solid #292929
+    }
+}
+@media only screen and (min-width: 1280px) and (min-height: 601px) {
+    :where(html[data-theme="dark"]) .bubble {
+        border: 4px solid #292929
+    }
+}
+@media only screen and (min-width: 1440px) and (min-height: 661px) {
+    :where(html[data-theme="dark"]) .bubble {
+        border: 4px solid #292929
+    }
+}
+@media only screen and (min-width: 1600px) and (min-height: 717px) {
+    :where(html[data-theme="dark"]) .bubble {
+        border: 4px solid #292929
+    }
+}
+@media only screen and (min-width: 1920px) and (min-height: 831px) {
+    :where(html[data-theme="dark"]) .bubble {
+        border: 4px solid #292929
+    }
+}
+:where(html[data-theme="dark"]) .hint-full-grid .bubble {
+    box-shadow: 0 15px 40px -20px #000, 0 0 100px 3px #1f1f1f
+}
+:where(html[data-theme="dark"]) .hint-more-themes .bubble {
+    box-shadow: 0 15px 40px -20px #000, 0 0 100px 3px #1f1f1f
+}
+:where(html[data-theme="dark"]) .menu-guide .bubble {
+    box-shadow: 0 15px 40px -20px #000, 0 0 100px 3px #1f1f1f
+}
+:where(html[data-theme="dark"]) .search-guide .bubble {
+    box-shadow: 0 15px 40px -20px #000, 0 0 100px 3px #1f1f1f
+}
+:where(html[data-theme="dark"]) .sites-guide .bubble {
+    box-shadow: 0 15px 40px -20px #000, 0 0 100px 3px #1f1f1f
+}
+:where(html[data-theme="dark"]) .adding-guide .bubble {
+    box-shadow: 0 15px 40px -20px #000, 0 0 100px 3px #1f1f1f
+}
+:where(html[data-theme="dark"]) .onboarding-control {
+    background-color: #1c1c1c
+}
+:where(html[data-theme="dark"]) .onboarding-title {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .onboarding-progress {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .onboarding-description-text {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .onboarding-buttons {
+    border-top: 1px solid rgba(62, 62, 62, 0.5)
+}
+:where(html[data-theme="dark"]) .onboarding-divider {
+    background: rgba(47, 47, 47, 0.5)
+}
+:where(html[data-theme="dark"]) .onboarding-next-button {
+    border-left: 1px solid rgba(62, 62, 62, 0.5)
+}
+:where(html[data-theme="dark"]) .slide-title {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .notifications-content-outer-wrapper {
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .notifications-content-inner-wrapper::before {
+    background: linear-gradient(to bottom, #1c1c1c, rgba(28, 28, 28, 0))
+}
+:where(html[data-theme="dark"]) .notifications-content-inner-wrapper::after {
+    background: linear-gradient(to top, #1c1c1c, rgba(28, 28, 28, 0))
+}
+:where(html[data-theme="dark"]) .notifications-content::-webkit-scrollbar-track-piece {
+    background: rgba(84, 84, 84, 0.3)
+}
+:where(html[data-theme="dark"]) .notifications-content::-webkit-scrollbar-thumb {
+    background-color: #4d4d4d;
+    border-top-color: #292929;
+    border-bottom-color: #292929
+}
+:where(html[data-theme="dark"]) .notifications-content::-webkit-scrollbar-thumb:hover,
+:where(html[data-theme="dark"]) .notifications-content::-webkit-scrollbar-thumb:active {
+    background-color: #5b5b5b
+}
+:where(html[data-theme="dark"]) .notifications-arrow::after {
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .notification:hover .notification-text {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .notification-text {
+    color: rgba(235, 235, 235, 0.9)
+}
+:where(html[data-theme="dark"]) .notifications-more-button {
+    background: #1c1c1c;
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .notifications-more-button:hover {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .tabbar {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1)
+}
+:where(html[data-theme="dark"]) .tab {
+    color: #66a7ff
+}
+:where(html[data-theme="dark"]) .tab.selected {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .settings-tab {
+    color: #66a7ff;
+    border-left: 1px solid #3c3c3c
+}
+:where(html[data-theme="dark"]) .settings-tab:hover:not(.selected) .tab-label.have-updates::after {
+    background: #1c1c1c
+}
+:where(html[data-theme="dark"]) .settings-tab.selected {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .tab-icon svg {
+    fill: #c3c3c3
+}
+:where(html[data-theme="dark"]) .showcase-row-header {
+    color: rgba(235, 235, 235, 0.8)
+}
+:where(html[data-theme="dark"]) .showcase-row-more:after {
+    background: rgba(255, 255, 255, 0.12)
+}
+:where(html[data-theme="dark"]) .selectable-item-overlay-check {
+    border: 3px solid #292929
+}
+:where(html[data-theme="dark"]) body.dragging .deaf-zone::after {
+    background: rgba(89, 89, 89, 0.7)
+}
+
+/* ---- ручные правки тёмной темы Пульта ---- */
+html[data-theme="dark"] .restore-block .close { filter: invert(1); opacity: .6; }
+html[data-theme="dark"] .restore-block .close:hover { opacity: .9; }
+html[data-theme="dark"] .search-input::placeholder { color: rgba(255, 255, 255, .45); }

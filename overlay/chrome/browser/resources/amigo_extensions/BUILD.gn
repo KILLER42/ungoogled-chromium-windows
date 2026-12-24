@@ -1,0 +1,33 @@
+# Copyright 2026 The ungoogled-chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//chrome/common/features.gni")
+import("//tools/grit/grit_rule.gni")
+import("//ui/webui/resources/tools/generate_grd.gni")
+import("//ui/webui/webui_features.gni")
+import("files.gni")
+
+generate_grd("build_grd") {
+  grd_prefix = "amigo_extensions"
+  out_grd = "$target_gen_dir/resources.grd"
+  input_files_base_dir = rebase_path(".", "//")
+  input_files = amigo_extension_files
+  resource_path_prefix = "amigo"
+}
+
+grit("resources") {
+  # These arguments are needed since the grd is generated at build time.
+  enable_input_discovery_for_gn_analyze = false
+  source = "$target_gen_dir/resources.grd"
+  deps = [ ":build_grd" ]
+  public_deps = [ "//ui/base:webui_resource_path" ]
+  inputs = amigo_extension_files
+  outputs = [
+    "grit/amigo_extensions_resources.h",
+    "grit/amigo_extensions_resources_map.cc",
+    "grit/amigo_extensions_resources_map.h",
+    "amigo_extensions_resources.pak",
+  ]
+  output_dir = "$root_gen_dir/chrome"
+}

@@ -1,0 +1,120 @@
+/* Дополнения к оформлению Амиго.Музыки для плеера ВК */
+
+/* Окно рисует браузер — собственный заголовок не нужен */
+.vkm-app #toolbar { top: 0; }
+.vkm-app main { margin-top: 0; padding-top: 53px; box-sizing: border-box; }
+.vkm-app aside { top: 53px; }
+body.vkm-app { border: 0; padding: 0; height: 100vh; }
+
+#main-content { display: flex; flex-direction: column; }
+#page { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 30px; position: relative; }
+.page-navigation-settings { text-decoration: none !important; }
+.page-navigation-settings.active { color: #328de2; }
+a.page-navigation-item { text-decoration: none !important; }
+
+.vkm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.vkm-toolbar .btn { margin: 0; }
+.vkm-filter { width: 220px; height: 30px; display: inline-block; }
+.vkm-count, .vkm-hint { color: #83939c; }
+.vkm-hint { font-size: 12px; }
+.vkm-link { font-size: 12px; margin-left: 6px; }
+.btn-default { background: #f0f2f4; border: 1px solid #d6dbe0; color: #333; }
+.btn-default:hover { background: #e4e8ec; }
+
+.track-list-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-list-item .glyphicon-ban-circle { display: none; }
+.track-list-item.disconnected { opacity: .45; }
+.track-list-item.disconnected .glyphicon-play { display: none; }
+.track-list-item.disconnected .glyphicon-ban-circle { display: inline-block; }
+.track-list-item.vkm-deleted .track-list-item-name { text-decoration: line-through; opacity: .5; }
+.track-list-item.vkm-deleted .track-list-item-play { visibility: hidden; }
+.track-list-item.vkm-deleted > .track-list-item-actions { flex: 0 0 auto !important; overflow: visible; padding-left: 8px; }
+.vkm-restore { color: #328de2; cursor: pointer; font-size: 12px; white-space: nowrap; width: auto !important; }
+.vkm-restore .glyphicon { top: 2px; }
+
+/* Меню */
+.vkm-menu { position: fixed; max-width: 280px; min-width: 220px; border-radius: 4px; box-shadow: 0 5px 20px rgba(0,0,0,.25); background: #fff; }
+.vkm-menu .popover-content { padding: 6px 0; max-height: 70vh; overflow-y: auto; }
+.vkm-menu .arrow { margin-left: -11px; }
+.vkm-menu .add-to-playlist-container > li.disabled { color: #aaa; cursor: default; }
+.vkm-menu .add-to-playlist-container > li.disabled:hover { background: none; color: #aaa; }
+.vkm-menu .menu-divider { margin: 6px 0; border-color: #eee; }
+.vkm-menu .track-actions-submenu { max-height: 180px; overflow-y: auto; }
+.vkm-menu .new-playlist { display: flex; gap: 6px; padding: 4px 12px 6px; }
+.vkm-menu .new-playlist .form-control { height: 26px; padding: 2px 8px; font-size: 13px; }
+
+/* Диалоги */
+.vkm-dialog-overlay { position: fixed; inset: 0; background: rgba(14,23,30,.45); z-index: 3000; display: flex; align-items: center; justify-content: center; }
+.vkm-dialog { background: #fff; border-radius: 4px; padding: 20px 24px; min-width: 340px; max-width: 460px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.vkm-dialog-title { margin: 0 0 14px; font-size: 18px; font-family: Roboto Light, Roboto, sans-serif; }
+.vkm-dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.vkm-captcha-img { display: block; margin: 0 auto 10px; max-width: 100%; }
+
+/* Загрузка */
+.vkm-loading-box { padding: 40px 30px; color: #83939c; display: flex; align-items: center; gap: 10px; }
+.vkm-spinner { width: 18px; height: 18px; border: 2px solid #d6dbe0; border-top-color: #328de2; border-radius: 50%; animation: vkm-spin .8s linear infinite; }
+@keyframes vkm-spin { to { transform: rotate(360deg); } }
+.play-pause-button.vkm-loading { animation: vkm-pulse 1s ease-in-out infinite; }
+@keyframes vkm-pulse { 50% { opacity: .5; } }
+
+/* Плитки */
+.vkm-tiles .tile { height: 170px; }
+.vkm-tile-sub { color: #83939c; font-size: 12px; height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vkm-tiles .tile__cover { background-size: cover; }
+.vkm-tiles .tile__tools.vkm-tools { display: block; background: rgba(0,0,0,.55); border-radius: 3px; padding: 3px 6px; }
+.vkm-tiles .tile__tools .glyphicon { cursor: pointer; }
+
+/* Шапка плейлиста / «Играет сейчас» */
+.vkm-pl-head { display: flex; gap: 24px; align-items: flex-start; margin: 30px 0 24px; }
+.vkm-pl-head h1 { margin: 0 0 6px; }
+.vkm-pl-cover, .vkm-np-cover { width: 160px; height: 160px; flex: 0 0 160px; background-size: cover; }
+.vkm-np-cover { width: 200px; height: 200px; flex-basis: 200px; }
+.vkm-pl-sub, .vkm-np-artist { color: #83939c; }
+.vkm-np-artist { font-size: 16px; }
+.vkm-np-source { color: #aaa; font-size: 12px; }
+.vkm-pl-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* Настройки, вход, диагностика */
+.vkm-account { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.vkm-account img { width: 56px; height: 56px; border-radius: 50%; }
+.vkm-login { max-width: 560px; }
+.vkm-login ol { padding-left: 20px; margin: 14px 0 20px; line-height: 1.8; }
+.vkm-diag { margin: 16px 0; max-width: 820px; }
+.vkm-diag th { width: 250px; font-weight: 500; text-align: left; vertical-align: top; padding: 3px 12px 3px 0; }
+.vkm-diag td { padding: 3px 0; }
+.vkm-diag td.ok { color: #2e8b57; }
+.vkm-diag td.fail { color: #c0392b; }
+.vkm-log { max-height: 260px; overflow: auto; font-size: 11px; background: #f5f5f5; border: 1px solid #e5e5e5; padding: 8px; white-space: pre-wrap; }
+
+/* Сообщения */
+.vkm-app .page-messages-list { top: auto; bottom: 18px; left: 160px; right: 300px; margin: 0 auto; width: max-content; max-width: 600px; padding: 0; overflow: hidden; }
+.page-messages-list-item { padding: 6px 12px; }
+.page-messages-item-icon { width: 22px; height: 22px; background-size: 22px; margin-right: 10px; }
+.page-messages-list.empty { display: none; }
+.page-messages-list-item.info { background: #328de2; color: #fff; }
+.page-messages-list-item.error { background: #d9534f; color: #fff; }
+
+/* Правая панель */
+.vkm-buffer { opacity: .35; }
+.vkm-source { color: #83939c; font-size: 11px; margin-left: auto; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; align-self: center; }
+.musicbox-list-actions-list { display: flex; }
+.musicbox-track-list-item.disconnected { opacity: .45; }
+.musicbox-track-list-item.vkm-dragover { box-shadow: inset 0 2px 0 #328de2; }
+.musicbox-track-list-item.vkm-dragging { opacity: .4; }
+.player-track-action { cursor: pointer; }
+
+/* Мини-плеер */
+/* окно меню подстраивается под страницу, поэтому размеры заданы жёстко: проценты от окна схлопывали его до шапки */
+html:has(body.vkm-popup) { width: 300px; height: 560px; overflow: hidden; }
+body.vkm-popup { width: 300px; height: 560px; min-height: 560px; max-height: none; padding: 0; border: 0; background: #0e171e; }
+.vkm-popup aside { top: 32px !important; }
+.vkm-popup-bar { position: fixed; top: 0; left: 0; right: 0; height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 12px; background: #0e171e; color: #9aa7b0; font-size: 12px; z-index: 1000; }
+.vkm-popup-open { background: none; border: 0; color: #9aa7b0; font-size: 12px; cursor: pointer; }
+.vkm-popup-open:hover { color: #fff; }
+.vkm-popup-messages { position: fixed; top: 32px; z-index: 2000; }
+.vkm-app nav, .vkm-app article { top: 53px !important; }
+.vkm-popup .vkm-popup-messages { display: block; }
+.vkm-popup .page-messages-list { top: auto; bottom: 40px; left: 8px; right: 8px; margin: 0; padding: 0; overflow: hidden; font-size: 12px; }
+.musicbox-list-message { white-space: normal; color: #9aa7b0; line-height: 1.5; padding-top: 14px; }
+.page-messages-item-text { margin-right: 14px; }
+
