@@ -5490,6 +5490,88 @@ new file mode 100644
    "commandLinePrivate": {
      "channel": "stable",
      "extension_types": ["extension", "legacy_packaged_app", "platform_app"],
+new file mode 100644
+--- /dev/null
++++ b/chrome/common/extensions/api/amigo_private.json
+@@ -0,0 +1,78 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++[
++  {
++    "namespace": "amigoPrivate",
++    "description": "none",
++    "types": [
++      {
++        "id": "SearchEngine",
++        "type": "object",
++        "properties": {
++          "name": {"type": "string"},
++          "keyword": {"type": "string"},
++          "searchUrl": {
++            "type": "string",
++            "description": "The URL of the results page for the query \"AMIGOQUERY\"."
++          },
++          "suggestUrl": {
++            "type": "string",
++            "description": "The URL of the suggestions for the query \"AMIGOQUERY\". Empty if there are none or if they are turned off."
++          },
++          "isDefault": {"type": "boolean"}
++        }
++      }
++    ],
++    "functions": [
++      {
++        "name": "createShortcut",
++        "type": "function",
++        "description": "Creates a shortcut on the desktop which opens a site in this browser.",
++        "parameters": [
++          {
++            "name": "site",
++            "type": "string",
++            "description": "The key of one of the known sites."
++          }
++        ],
++        "returns_async": {
++          "name": "callback",
++          "parameters": []
++        }
++      },
++      {
++        "name": "getSearchEngines",
++        "type": "function",
++        "description": "Returns the main search engines and the default one.",
++        "parameters": [],
++        "returns_async": {
++          "name": "callback",
++          "parameters": [
++            {
++              "name": "engines",
++              "type": "array",
++              "items": {"$ref": "SearchEngine"}
++            }
++          ]
++        }
++      },
++      {
++        "name": "setSearchEngine",
++        "type": "function",
++        "description": "Makes one of the engines from getSearchEngines() the default one.",
++        "parameters": [
++          {
++            "name": "keyword",
++            "type": "string"
++          }
++        ],
++        "returns_async": {
++          "name": "callback",
++          "parameters": []
++        }
++      }
++    ]
++  }
++]
 --- a/chrome/common/extensions/api/api_sources.gni
 +++ b/chrome/common/extensions/api/api_sources.gni
 @@ -76,6 +76,7 @@ if (enable_extensions) {
@@ -6101,6 +6183,54 @@ new file mode 100644
 +LINE_TO, 13.6f, 13.98f,
 +CUBIC_TO, 13.04f, 11.65f, 12.38f, 10.05f, 11.62f, 9.17f,
 +CLOSE
+--- a/content/browser/browser_url_handler_impl.cc
++++ b/content/browser/browser_url_handler_impl.cc
+@@ -46,7 +46,8 @@ static bool HandleViewSource(GURL* url, BrowserContext* browser_context) {
+       &all_allowed_sub_schemes);
+ 
+   for (const auto& allowed_sub_scheme : all_allowed_sub_schemes) {
+-    if (url->SchemeIs(allowed_sub_scheme)) {
++    if (url->SchemeIs(allowed_sub_scheme) &&
++        GetContentClient()->browser()->IsViewSourceAllowedForURL(*url)) {
+       return true;
+     }
+   }
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -270,6 +270,10 @@ void ContentBrowserClient::GetAdditionalViewSourceSchemes(
+   GetAdditionalWebUISchemes(additional_schemes);
+ }
+ 
++bool ContentBrowserClient::IsViewSourceAllowedForURL(const GURL& url) {
++  return true;
++}
++
+ bool ContentBrowserClient::IsInternalScheme(const GURL& url) {
+   return false;
+ }
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -631,6 +631,9 @@ class CONTENT_EXPORT ContentBrowserClient {
+   virtual void GetAdditionalViewSourceSchemes(
+       std::vector<std::string>* additional_schemes);
+ 
++  // Whether the source of `url` can be shown with view-source:.
++  virtual bool IsViewSourceAllowedForURL(const GURL& url);
++
+   // Allow the embedder to return true for URLs with any additional schemes that
+   // should be considered as internal browser pages, beyond
+   // content::kChromeUIScheme. Unlike GetAdditionalWebUISchemes, this only needs
+--- a/content/public/common/content_features.cc
++++ b/content/public/common/content_features.cc
+@@ -897,7 +897,7 @@ const base::FeatureParam<bool>
+ BASE_FEATURE(kPrefetchPrivacyHeaders, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ // If explicitly disabled, prefetch proxy is not used.
+-BASE_FEATURE(kPrefetchProxy, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kPrefetchProxy, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Make `PrefetchRequestStatusListener` notifications async.
+ // https://crbug.com/496807663
 --- a/extensions/browser/BUILD.gn
 +++ b/extensions/browser/BUILD.gn
 @@ -398,6 +398,8 @@ source_set("browser_sources") {
@@ -6474,6 +6604,70 @@ new file mode 100644
    if (g_policy_delegate &&
        g_policy_delegate->IsRestrictedUrl(document_url, error)) {
      return true;
+--- a/net/base/features.cc
++++ b/net/base/features.cc
+@@ -236,7 +236,7 @@ BASE_FEATURE(kSplitCodeCacheByNetworkIsolationKey,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kPartitionConnectionsByNetworkIsolationKey,
+-             base::FEATURE_DISABLED_BY_DEFAULT);
++             base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kSplitHostCacheByNetworkAnonymizationKey,
+              base::FEATURE_ENABLED_BY_DEFAULT);
+--- a/services/network/public/cpp/features.cc
++++ b/services/network/public/cpp/features.cc
+@@ -429,9 +429,9 @@ BASE_FEATURE(kCSPEmbeddedEnforcementTrustedTypes,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kCacheSharingForPervasiveResources,
+-             base::FEATURE_ENABLED_BY_DEFAULT);
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+-BASE_FEATURE(kPervasiveSharedDictionaries, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kPervasiveSharedDictionaries, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE(kSendSameSiteLaxForFedCM, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+--- a/third_party/blink/common/features.cc
++++ b/third_party/blink/common/features.cc
+@@ -146,7 +146,7 @@ BASE_FEATURE(kAllowDatapipeDrainedAsBytesConsumerInBFCache,
+ 
+ // Enables URN URLs like those produced by Protected Audience auctions to be
+ // displayed by iframes (instead of requiring fenced frames).
+-BASE_FEATURE(kAllowURNsInIframes, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kAllowURNsInIframes, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // A console warning is shown when the opaque url returned from Protected
+ // Audience/selectUrl is used to navigate an iframe. Since fenced frames are not
+@@ -688,7 +688,7 @@ BASE_FEATURE_PARAM(bool,
+ // this feature does not automatically expose this element to the web, it only
+ // allows the element to be enabled by the runtime enabled feature, for origin
+ // trials.
+-BASE_FEATURE(kFencedFrames, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kFencedFrames, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Enable sending event-level reports through reportEvent() in cross-origin
+ // subframes. This requires opt-in both from the cross-origin subframe that is
+@@ -2311,7 +2311,7 @@ BASE_FEATURE(kThrottleFullscreenVideoActiveTab,
+ 
+ // Changes behavior of User-Agent Client Hints to send blank headers when the
+ // User-Agent string is overridden, instead of disabling the headers altogether.
+-BASE_FEATURE(kUACHOverrideBlank, base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kUACHOverrideBlank, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ // If enabled, the body of `EmulateLoadStartedForInspector` is executed only
+ // once per Resource per ResourceFetcher, and thus duplicated network load
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -3713,6 +3713,7 @@
+     },
+     {
+       name: "GlobalPrivacyControlForce",
++      status: "stable",
+     },
+     {
+       name: "GraphemeClusterBoundsCheck",
 --- a/tools/grit/grit/node/message.py
 +++ b/tools/grit/grit/node/message.py
 @@ -18,6 +18,20 @@ from grit import util
