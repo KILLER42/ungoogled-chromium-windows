@@ -549,6 +549,17 @@ function isPromoHidden(id) {
 
 function getBoardsData() {
     return getUserTiles().then(function(tiles) {
+        // Первая сборка сохраняла магазин расширений с испорченным адресом.
+        (tiles || []).forEach(function(board) {
+            ((board && board.tiles) || []).forEach(function(tile) {
+                if (/^https?:\/\/chrome\.9oo91e\.qjz9zk\//.test(tile.url || '')) {
+                    tile.url = 'https://chromewebstore.google.com/';
+                    tile.hostname = 'chromewebstore.google.com';
+                    tile.isDomain = true;
+                    delete tile.meta;
+                }
+            });
+        });
         return boardsService.getSettings().then(function(settings) {
             return {
                 boards: tiles,
@@ -5733,6 +5744,7 @@ class SiteTile extends BaseTile {
         this._color = source.color || undefined;
         this._isDomain = urlUtils.isDomain(this._url);
         this._priority = source.priority || 0;
+        this._customTitle = source.customTitle || undefined; // название, которое задал пользователь
         this._ignoreExtended = false;
     }
 
@@ -5796,6 +5808,7 @@ class SiteTile extends BaseTile {
         const baseJson = super.json();
         const specificJson = {
             title: this.title,
+            customTitle: this._customTitle,
             url: this.url,
             hostname: this.hostname,
             color: this.color,

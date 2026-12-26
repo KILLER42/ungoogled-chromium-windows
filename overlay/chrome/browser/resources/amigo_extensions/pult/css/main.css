@@ -8358,3 +8358,111 @@ body.onboarding-opened {
     opacity: 0; }
   body.onboarding-opened .board-dot {
     opacity: 0; }
+
+/* Меню по правой кнопке и окно «Редактировать» (common/tile-menu.js) */
+.pult-menu {
+    position: fixed;
+    z-index: 100000;
+    left: 0;
+    top: 0;
+    min-width: 200px;
+    padding: 4px 0;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #bababa;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    outline: 0;
+}
+.pult-menu-item {
+    display: block;
+    width: 100%;
+    height: 28px;
+    padding: 0 24px 0 16px;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    color: #333;
+    font: 13px/28px "Segoe UI", "Open Sans", sans-serif;
+    text-align: left;
+    white-space: nowrap;
+    cursor: default;
+}
+.pult-menu-item:focus {
+    background: #e8e8e8;
+}
+.pult-menu-item:disabled {
+    color: #a0a0a0;
+}
+.pult-edit-overlay {
+    position: fixed;
+    z-index: 99999;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+}
+.pult-edit {
+    width: 400px;
+    max-width: calc(100% - 32px);
+    padding: 24px;
+    box-sizing: border-box;
+    background: #fff;
+    color: #333;
+    font: 13px/18px "Open Sans", "Segoe UI", sans-serif;
+}
+.pult-edit-title {
+    margin-bottom: 16px;
+    font-size: 18px;
+    line-height: 24px;
+}
+.pult-edit-field {
+    display: block;
+    margin-bottom: 12px;
+}
+.pult-edit-input {
+    display: block;
+    width: 100%;
+    height: 34px;
+    margin-top: 4px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    background: #fff;
+    color: #333;
+    border: 1px solid #bababa;
+    border-radius: 0;
+    outline: 0;
+    font: inherit;
+}
+.pult-edit-input:focus {
+    border-color: #006dff;
+}
+.pult-edit-error {
+    min-height: 18px;
+    color: #d93025;
+}
+.pult-edit-buttons {
+    margin-top: 8px;
+}
+.pult-edit-button {
+    height: 34px;
+    margin-right: 8px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 0;
+    background: #e8e8e8;
+    color: #333;
+    font: inherit;
+    cursor: pointer;
+}
+.pult-edit-button.main {
+    background: #006dff;
+    color: #fff;
+}
+.pult-edit-button:hover {
+    filter: brightness(0.95);
+}

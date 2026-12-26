@@ -15,7 +15,7 @@ button,textarea,input { font-family:Arial,sans-serif; }
 .site { flex:1; width:100%; min-height:0; border:0; background:#fff; }
 .scroll { flex:1; overflow:hidden auto; min-height:0; }
 .social-network-welcome { min-height:100%; display:block; padding:50px 28px; }
-.social-network-welcome-icon img { width:84px; image-rendering:auto; }
+.social-network-welcome-icon img { max-width:86px; max-height:70px; image-rendering:auto; }
 .net-vk .social-network-welcome { background:#4e77a2; } .net-ok .social-network-welcome { background:#f66e27; } .net-mm .social-network-welcome { background:#245290; } .net-tw .social-network-welcome { background:#1daeeb; }
 .social-network-button-connect { cursor:pointer; padding:0 24px; } .social-network-button-connect:hover { background:rgba(255,255,255,.15); } .social-network-button-connect:disabled { opacity:.5; }
 .sub { background:none; border:0; color:rgba(255,255,255,.85); text-decoration:underline; cursor:pointer; margin-top:14px; font-size:12px; }

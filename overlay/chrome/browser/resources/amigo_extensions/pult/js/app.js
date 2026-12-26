@@ -5830,7 +5830,7 @@ function ContentTile(imageLoader, colorUtils) {
     this.$onInit = () => {
         this.tileInfo = this.tile.extendedInfo;
         this.theme = this.tileInfo.theme;
-        this.title = this.tileInfo.title || (this.tile.title !== '' ? this.tile.title : this.tile.hostname);
+        this.title = this.tile.customTitle || this.tileInfo.title || (this.tile.title !== '' ? this.tile.title : this.tile.hostname);
 
         if (this.tileInfo.imageOk) {
             setImage();
@@ -6523,6 +6523,10 @@ function SiteTile(siteImageService, objectUtils) {
             }
         } else {
             this.title = meta.title || site.hostname;
+        }
+
+        if (site.customTitle) {
+            this.title = site.customTitle;
         }
 
         this.displayAsDomain = site.isDomain || (meta.customTile === true && meta.imageForUrl === true);
@@ -8556,6 +8560,30 @@ app.run(["$window", "boardsService", function($window, boardsService) {
 
 app.run(["$rootScope", "presetsDialogService", function($rootScope, presetsDialogService) {
     presetsDialogService.init();
+}]);
+
+app.run(["$rootScope", "boardsService", "tileFactory", function($rootScope, boardsService, tileFactory) {
+    window.initPultMenu({
+        getTile: id => {
+            const board = boardsService.boardsList.activeBoard;
+            return board && board.tiles.find(tile => String(tile.id) === id && tile.type !== 'blank');
+        },
+        getTitle: tile => tile.customTitle || (tile.isDomain ? (tile.meta && tile.meta.customTile === true && tile.meta.title) || tile.hostname
+            : (tile.meta && tile.meta.title) || tile.title || tile.hostname),
+        save: (tile, title, url) => $rootScope.$apply(() => {
+            const tiles = boardsService.boardsList.activeBoard.tiles;
+            const index = tiles.indexOf(tile);
+            if (index === -1) { return; }
+            const source = url === tile.url ? tile.json() : { type: 'site', url: url, title: title };
+            source.customTitle = title;
+            tiles.splice(index, 1, tileFactory.create(source));
+            boardsService.sync();
+        }),
+        remove: tile => $rootScope.$apply(() => {
+            boardsService.removeTile(tile);
+            boardsService.sync();
+        })
+    });
 }]);
 
 app.run(["$rootScope", "appVersion", function($rootScope, appVersion) {
@@ -14305,11 +14333,16 @@ class SiteTile extends BaseTile {
         this._color = source.color || undefined;
         this._isDomain = urlUtils.isDomain(this._url);
         this._priority = source.priority || 0;
+        this._customTitle = source.customTitle || undefined; // название, которое задал пользователь
         this._ignoreExtended = false;
     }
 
     get title() {
         return this._title;
+    }
+
+    get customTitle() {
+        return this._customTitle;
     }
 
     get url() {
@@ -14368,6 +14401,7 @@ class SiteTile extends BaseTile {
         const baseJson = super.json();
         const specificJson = {
             title: this.title,
+            customTitle: this._customTitle,
             url: this.url,
             hostname: this.hostname,
             color: this.color,

@@ -15,6 +15,9 @@
         encodeURIComponent('id=' + id + '&installsource=ondemand&uc');
   }
 
+  // «Установить Chrome», «Скачать Chrome», «Install Chrome».
+  const AD = /(install|download|get|switch to|установить|скачать|загрузить|перейти на|завантажити|встановити)\s+(google\s+)?chrome/i;
+
   // Каждый магазин: адрес файла расширения и кнопка сайта, которую мы заменяем.
   const STORES = {
     'chromewebstore.google.com': {
@@ -23,12 +26,30 @@
         return m && chromeUrl(m[1]);
       },
       button() {
-        const h1 = document.querySelector('main h1, h1');
-        const area = h1 && (h1.closest('section') || h1.parentElement);
-        return area && [...area.querySelectorAll('button')].find(b =>
-            b !== ours &&
-            /add to|get|install|remove|установить|добавить|удалить|получить/i
-                .test(b.textContent)) || null;
+        // Сначала кнопка рядом с названием расширения, потом в верхней части
+        // страницы: заголовков h1 бывает несколько (например, у баннера).
+        const isInstall = b => b !== ours && !b.closest('header, nav, footer') &&
+            /^\s*(add to|get\b|install|remove|установить|добавить|удалить|получить|встановити|додати|видалити|отримати)/i
+                .test(b.textContent) && !AD.test(b.textContent);
+        for (const h1 of document.querySelectorAll('h1')) {
+          const area = h1.closest('section') || h1.parentElement;
+          const found = [...area.querySelectorAll('button')].find(isInstall);
+          if (found) return found;
+        }
+        return [...document.querySelectorAll('main button')].find(isInstall) || null;
+      },
+      // Баннер «Перейдите на Chrome, чтобы устанавливать расширения».
+      cleanUp() {
+        for (const link of document.querySelectorAll('a[href*="google.com/chrome"], button')) {
+          if (link.closest('footer') || !AD.test(link.textContent)) continue;
+          let banner = link;
+          for (let e = link; e && e !== document.body; e = e.parentElement) {
+            if (e.matches('main, header') || e.querySelector('h1, main, header, form') ||
+                e.getBoundingClientRect().height > 200) break;
+            banner = e;
+          }
+          banner.style.setProperty('display', 'none', 'important');
+        }
       },
     },
     'addons.opera.com': {
@@ -67,6 +88,7 @@
 
   let ours = null;
   let hidden = null;
+  let rejected = null;
 
   function create() {
     const b = document.createElement('button');
@@ -94,7 +116,21 @@
   const FLOAT = 'position:fixed;z-index:2147483647;right:24px;bottom:24px;' +
       'box-shadow:0 2px 12px rgba(0,0,0,.35);';
 
+  // Кнопка на странице есть, но её может быть не видно: сайт спрятал место.
+  function isVisible(e) {
+    const box = e.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && e.checkVisibility({visibilityProperty: true, opacityProperty: true});
+  }
+
+  function float() {
+    if (hidden) hidden.style.removeProperty('display');
+    hidden = null;
+    ours.style.cssText = BASE + FLOAT;
+    document.body.append(ours);
+  }
+
   function update() {
+    store.cleanUp?.();
     if (!store.file()) {
       ours?.remove();
       if (hidden) hidden.style.removeProperty('display');
@@ -103,23 +139,28 @@
     }
     const theirs = store.button();
     const inPlace = theirs && theirs !== ours;
-    if (ours?.isConnected && (hidden ? hidden.isConnected && hidden === theirs
-                                     : !inPlace)) {
+    if (ours?.isConnected && ours.style.position === 'fixed' && isVisible(ours) &&
+        (!inPlace || theirs === rejected)) {
+      return;
+    }
+    if (ours?.isConnected && isVisible(ours) &&
+        (hidden ? hidden.isConnected && hidden === theirs
+                : !inPlace)) {
       return;
     }
     if (hidden) hidden.style.removeProperty('display');
     hidden = null;
     ours ??= create();
-    if (inPlace) {
+    if (inPlace && theirs !== rejected) {
       hidden = theirs;
       ours.style.cssText = BASE;
       theirs.before(ours);
       theirs.style.setProperty('display', 'none', 'important');
-    } else {
-      // Вёрстка сайта изменилась: показываем кнопку в углу страницы.
-      ours.style.cssText = BASE + FLOAT;
-      document.body.append(ours);
+      if (isVisible(ours)) return;
     }
+    // Вёрстка сайта изменилась: показываем кнопку в углу страницы.
+    rejected = inPlace ? theirs : null;
+    float();
   }
 
   let pending = false;

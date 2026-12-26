@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Пульт — всё в одном",
+  "short_name": "Пульт",
+  "description": "Список вкладок. Загружается, когда Пульт выключен в chrome://flags.",
+  "version": "5.3.0.1",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "img/icons/amigo/icon16.png",
+    "48": "img/icons/amigo/icon48.png",
+    "128": "img/icons/amigo/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "favicon",
+    "sessions"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmkX0LAd74XVra0ZUbpiEolI1fws0Ov4FbmQHXD4MpQkcvJ1dH3ikzicn+azgVFgebUSqwHbID3bCoHjJtEHAxywumZ7XEEfGfwjI3VzdxWtS+ANKioOFI9jzxxJMR9ifIM9hJ+0yEfCuowsWpNZ5VcrUrxnSo5La4+KxPDQtlyVsvsJ0zHpNEBwhnLkH/Q8wCbsu4S/j99MemnIeqtsWpYhi4OOB1v+raicqWKLkqafaZphIvqRvO+vLmyqyYUwRtbPJgyptdTC2CRR6wtetOJxgYrQlN37LDGShME1RSwtOsilKFN5HXQ+8hH3JOTCcMkhEn5YAonWtp2sgdSPfYQIDAQAB"
+}

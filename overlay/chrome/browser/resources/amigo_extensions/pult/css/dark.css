@@ -350,3 +350,31 @@ html:where([data-theme="dark"]) {
 html[data-theme="dark"] .restore-block .close { filter: invert(1); opacity: .6; }
 html[data-theme="dark"] .restore-block .close:hover { opacity: .9; }
 html[data-theme="dark"] .search-input::placeholder { color: rgba(255, 255, 255, .45); }
+:where(html[data-theme="dark"]) .pult-menu,
+:where(html[data-theme="dark"]) .pult-edit {
+    background: #292929;
+    border-color: #4d4d50;
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .pult-menu-item {
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .pult-menu-item:focus {
+    background: #404043
+}
+:where(html[data-theme="dark"]) .pult-menu-item:disabled {
+    color: #7a7a7a
+}
+:where(html[data-theme="dark"]) .pult-edit-input {
+    background: #1c1c1c;
+    border-color: #4d4d50;
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .pult-edit-button {
+    background: #404043;
+    color: #ebebeb
+}
+:where(html[data-theme="dark"]) .pult-edit-button.main {
+    background: #006dff;
+    color: #fff
+}

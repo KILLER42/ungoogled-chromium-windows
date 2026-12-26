@@ -3,7 +3,7 @@
   "name": "Пульт — всё в одном",
   "short_name": "Пульт",
   "description": "Визуальные закладки, история, загрузки, вкладки и почта Mail.ru. Без рекламы и аналитики.",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "img/icons/amigo/icon16.png",

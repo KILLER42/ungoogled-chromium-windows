@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAri9T4Zoad/rXJ+xA4f/RlXJ1pNzDIe4DJexqo7Lunvoh4BD6VPoMiYbFMdg4bnq9xaCg6FsKspT6/7WSkLSebihEU2CyaYMWLucVmB9CSSoxX3HC40g8BQOdvHzR+UTgNKTxmMFGrZo+gcFoLBFV3hADE/9LzP5l91YavYP0sY+0dc7LdmP1KlnrAjJ1iPs1hhyLByFrTnVY89LMunGC/HmwyBckc8lMw6SFaWPSKR569U6JIn76192uPWZnETxXZIKtlOKKuU2/hwxTPyhYM/H/fjdGHA9jqwP/j6PofLBpxbeaObq//XzGlC6BUp1ShaS9DiVoVb/7e+AQXFK8iQIDAQAB",
   "name": "Amigo: магазины расширений",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Кнопка установки расширений на сайтах Chrome Web Store, Opera и Mozilla.",
   "content_scripts": [
     {

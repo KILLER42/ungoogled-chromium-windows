@@ -389,27 +389,779 @@ new file mode 100644
  CIRCLE, 8, 8, 7.5f,
  NEW_PATH,
  PATH_COLOR_ARGB, 0xFF, 0xFF, 0xFF, 0xFF,
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1009,6 +1009,11 @@ source_set("core") {
+     "chrome_content_browser_client.cc",
+     "chrome_content_browser_client_binder_policies.cc",
+     "chrome_content_browser_client_binder_policies.h",
++    "amigo/link_cleaner.cc",
++    "amigo/link_cleaner.h",
++    "amigo/link_cleaner_navigation_throttle.cc",
++    "amigo/link_cleaner_navigation_throttle.h",
++    "amigo/link_cleaner_rules.h",
+     "chrome_content_browser_client_navigation_throttles.cc",
+     "chrome_content_browser_client_navigation_throttles.h",
+     "chrome_content_browser_client_receiver_bindings.cc",
 --- a/chrome/browser/about_flags.cc
 +++ b/chrome/browser/about_flags.cc
-@@ -235,6 +235,7 @@
+@@ -235,6 +235,8 @@
  #include "device/fido/public/features.h"
  #include "device/gamepad/public/cpp/gamepad_features.h"
  #include "device/vr/buildflags/buildflags.h"
++#include "chrome/browser/amigo/link_cleaner_navigation_throttle.h"
 +#include "extensions/common/amigo_extension_ids.h"
  #include "extensions/buildflags/buildflags.h"
  #include "gpu/config/gpu_finch_features.h"
  #include "gpu/config/gpu_switches.h"
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/amigo/link_cleaner.cc
+@@ -0,0 +1,273 @@
++// Copyright (c) 2021 The Brave Authors. All rights reserved.
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this file,
++// You can obtain one at https://mozilla.org/MPL/2.0/.
++
++// Based on components/debounce and components/query_filter of brave-core.
++
++#include "chrome/browser/amigo/link_cleaner.h"
++
++#include <algorithm>
++#include <memory>
++#include <string>
++#include <string_view>
++#include <utility>
++#include <vector>
++
++#include "base/base64url.h"
++#include "base/check.h"
++#include "base/containers/fixed_flat_map.h"
++#include "base/containers/flat_set.h"
++#include "base/json/json_reader.h"
++#include "base/no_destructor.h"
++#include "base/strings/escape.h"
++#include "base/strings/strcat.h"
++#include "base/strings/string_split.h"
++#include "base/strings/string_util.h"
++#include "base/values.h"
++#include "chrome/browser/amigo/link_cleaner_rules.h"
++#include "extensions/common/url_pattern.h"
++#include "extensions/common/url_pattern_set.h"
++#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
++#include "net/base/url_util.h"
++#include "third_party/re2/src/re2/re2.h"
++
++namespace amigo {
++
++namespace {
++
++// These parameters are removed only if the pattern isn't found in the URL.
++constexpr auto kConditionalParameters =
++    base::MakeFixedFlatMap<std::string_view, std::string_view>({
++        // https://github.com/brave/brave-browser/issues/44341
++        {"ck_subscriber_id", "/unsubscribe"},
++        // https://github.com/brave/brave-browser/issues/30731
++        {"h_sid", "/email/"},
++        {"h_slt", "/email/"},
++        // https://github.com/brave/brave-browser/issues/9018
++        {"mkt_tok", "([uU]nsubscribe|emailWebview)"},
++    });
++
++// https://github.com/brave/brave-browser/issues/41134
++constexpr std::string_view kExemptedHost = "urldefense.com";
++
++struct Rule {
++  extensions::URLPatternSet include;
++  extensions::URLPatternSet exclude;
++
++  // For the query filter.
++  base::flat_set<std::string> params;
++
++  // For the redirectors.
++  std::string action;
++  std::string param;
++  std::string prepend_scheme;
++  std::string url_template;
++  std::unique_ptr<re2::RE2> path_regex;
++
++  bool Matches(const GURL& url) const {
++    return include.MatchesURL(url) && !exclude.MatchesURL(url);
++  }
++};
++
++std::string GetString(const base::DictValue& dict, std::string_view key) {
++  const std::string* value = dict.FindString(key);
++  return value ? *value : std::string();
++}
++
++void ReadPatterns(const base::DictValue& dict,
++                  std::string_view key,
++                  extensions::URLPatternSet& result) {
++  const base::ListValue* list = dict.FindList(key);
++  if (!list) {
++    return;
++  }
++  for (const base::Value& item : *list) {
++    URLPattern pattern(URLPattern::SCHEME_HTTP | URLPattern::SCHEME_HTTPS);
++    if (item.is_string() && pattern.Parse(item.GetString()) ==
++                                URLPattern::ParseResult::kSuccess) {
++      result.AddPattern(pattern);
++    }
++  }
++}
++
++std::vector<Rule> ParseRules(std::string_view json) {
++  std::vector<Rule> rules;
++  std::optional<base::ListValue> list =
++      base::JSONReader::ReadList(json, base::JSON_PARSE_RFC);
++  CHECK(list);
++  for (const base::Value& item : *list) {
++    const base::DictValue& dict = item.GetDict();
++    Rule rule;
++    ReadPatterns(dict, "include", rule.include);
++    ReadPatterns(dict, "exclude", rule.exclude);
++    if (const base::ListValue* params = dict.FindList("params")) {
++      for (const base::Value& param : *params) {
++        rule.params.insert(param.GetString());
++      }
++    }
++    rule.action = GetString(dict, "action");
++    rule.param = GetString(dict, "param");
++    rule.prepend_scheme = GetString(dict, "prepend_scheme");
++    rule.url_template = GetString(dict, "redirect_url_template");
++    if (rule.action.starts_with("regex-path")) {
++      rule.path_regex = std::make_unique<re2::RE2>(rule.param);
++      CHECK(rule.path_regex->ok());
++    }
++    rules.push_back(std::move(rule));
++  }
++  return rules;
++}
++
++const std::vector<Rule>& GetRedirectorRules() {
++  static const base::NoDestructor<std::vector<Rule>> rules(
++      ParseRules(kDebounceRules));
++  return *rules;
++}
++
++const std::vector<Rule>& GetParameterRules() {
++  static const base::NoDestructor<std::vector<Rule>> rules(
++      ParseRules(kQueryFilterRules));
++  return *rules;
++}
++
++// Extracts the address, still as a string, which `rule` finds in `url`.
++std::optional<std::string> ExtractAddress(const Rule& rule, const GURL& url) {
++  if (!rule.path_regex) {
++    std::string value;
++    if (!net::GetValueForKeyInQuery(url, rule.param, &value)) {
++      return std::nullopt;
++    }
++    if (rule.action == "base64,redirect") {
++      std::string decoded;
++      if (!base::Base64UrlDecode(
++              value, base::Base64UrlDecodePolicy::IGNORE_PADDING, &decoded)) {
++        return std::nullopt;
++      }
++      return decoded;
++    }
++    return value;
++  }
++
++  const std::string path(url.path());
++  std::vector<std::string_view> groups(
++      rule.path_regex->NumberOfCapturingGroups() + 1);
++  if (!rule.path_regex->Match(path, 0, path.size(), re2::RE2::UNANCHORED,
++                              groups.data(), groups.size())) {
++    return std::nullopt;
++  }
++  // The first item is the whole match.
++  std::string value = rule.url_template;
++  for (size_t i = 1; i < groups.size(); ++i) {
++    if (rule.url_template.empty()) {
++      base::StrAppend(&value, {groups[i]});
++    } else {
++      const char placeholder[] = {'$', static_cast<char>('0' + i), '\0'};
++      base::ReplaceSubstringsAfterOffset(&value, 0, placeholder, groups[i]);
++    }
++  }
++  return base::UnescapeURLComponent(
++      value,
++      base::UnescapeRule::SPACES | base::UnescapeRule::PATH_SEPARATORS |
++          base::UnescapeRule::URL_SPECIAL_CHARS_EXCEPT_PATH_SEPARATORS |
++          base::UnescapeRule::REPLACE_PLUS_WITH_SPACE);
++}
++
++// The host as it's written in `spec`. It must be the same as the parsed one,
++// so that unusual addresses are left to the site.
++std::string_view GetWrittenHost(std::string_view spec) {
++  const size_t start = spec.find("://");
++  if (start == std::string_view::npos) {
++    return std::string_view();
++  }
++  spec.remove_prefix(start + 3);
++  return spec.substr(0, spec.find_first_of(":/?"));
++}
++
++std::optional<GURL> ApplyRedirectorRule(const Rule& rule, const GURL& url) {
++  if (!rule.Matches(url)) {
++    return std::nullopt;
++  }
++  std::optional<std::string> spec = ExtractAddress(rule, url);
++  if (!spec) {
++    return std::nullopt;
++  }
++  GURL result(*spec);
++  if (!rule.prepend_scheme.empty()) {
++    if (result.is_valid()) {
++      return std::nullopt;
++    }
++    spec = base::StrCat({rule.prepend_scheme, "://", *spec});
++    result = GURL(*spec);
++  }
++  if (!result.is_valid() || !result.SchemeIsHTTPOrHTTPS() ||
++      GetWrittenHost(*spec) != result.host()) {
++    return std::nullopt;
++  }
++  using net::registry_controlled_domains::EXCLUDE_PRIVATE_REGISTRIES;
++  if (net::registry_controlled_domains::SameDomainOrHost(
++          url, result, EXCLUDE_PRIVATE_REGISTRIES) ||
++      net::registry_controlled_domains::GetDomainAndRegistry(
++          result, EXCLUDE_PRIVATE_REGISTRIES)
++          .empty()) {
++    return std::nullopt;
++  }
++  return result;
++}
++
++bool IsTrackingParameter(std::string_view name, const GURL& url) {
++  if (const auto it = kConditionalParameters.find(name);
++      it != kConditionalParameters.end()) {
++    return !re2::RE2::PartialMatch(url.spec(), it->second);
++  }
++  return std::ranges::any_of(GetParameterRules(), [&](const Rule& rule) {
++    return rule.params.contains(name) && rule.Matches(url);
++  });
++}
++
++}  // namespace
++
++std::optional<GURL> SkipRedirector(const GURL& url) {
++  if (!url.SchemeIsHTTPOrHTTPS()) {
++    return std::nullopt;
++  }
++  for (const Rule& rule : GetRedirectorRules()) {
++    if (std::optional<GURL> result = ApplyRedirectorRule(rule, url)) {
++      return result;
++    }
++  }
++  return std::nullopt;
++}
++
++std::optional<GURL> RemoveTrackingParameters(const GURL& url) {
++  if (!url.SchemeIsHTTPOrHTTPS() || !url.has_query() ||
++      url.host() == kExemptedHost) {
++    return std::nullopt;
++  }
++
++  // The rest of the query must stay exactly as it is, so it isn't parsed by the
++  // usual functions.
++  const std::string query(url.query());
++  std::vector<std::string_view> parts = base::SplitStringPiece(
++      query, "&", base::KEEP_WHITESPACE, base::SPLIT_WANT_ALL);
++  const size_t removed = std::erase_if(parts, [&url](std::string_view part) {
++    const size_t separator = part.find('=');
++    return separator != std::string_view::npos && separator > 0 &&
++           separator + 1 < part.size() &&
++           IsTrackingParameter(part.substr(0, separator), url);
++  });
++  if (!removed) {
++    return std::nullopt;
++  }
++
++  const std::string clean_query = base::JoinString(parts, "&");
++  GURL::Replacements replacements;
++  if (clean_query.empty()) {
++    replacements.ClearQuery();
++  } else {
++    replacements.SetQueryStr(clean_query);
++  }
++  return url.ReplaceComponents(replacements);
++}
++
++}  // namespace amigo
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/amigo/link_cleaner.h
+@@ -0,0 +1,25 @@
++// Copyright (c) 2021 The Brave Authors. All rights reserved.
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this file,
++// You can obtain one at https://mozilla.org/MPL/2.0/.
++
++#ifndef CHROME_BROWSER_AMIGO_LINK_CLEANER_H_
++#define CHROME_BROWSER_AMIGO_LINK_CLEANER_H_
++
++#include <optional>
++
++#include "url/gurl.h"
++
++namespace amigo {
++
++// If `url` is a tracking redirector with a known format, returns the address
++// it leads to.
++std::optional<GURL> SkipRedirector(const GURL& url);
++
++// If the query of `url` contains tracking parameters, returns `url` without
++// them.
++std::optional<GURL> RemoveTrackingParameters(const GURL& url);
++
++}  // namespace amigo
++
++#endif  // CHROME_BROWSER_AMIGO_LINK_CLEANER_H_
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/amigo/link_cleaner_navigation_throttle.cc
+@@ -0,0 +1,181 @@
++// Copyright (c) 2021 The Brave Authors. All rights reserved.
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this file,
++// You can obtain one at https://mozilla.org/MPL/2.0/.
++
++// Based on components/debounce of brave-core.
++
++#include "chrome/browser/amigo/link_cleaner_navigation_throttle.h"
++
++#include <algorithm>
++#include <memory>
++#include <optional>
++#include <string>
++#include <utility>
++#include <vector>
++
++#include "base/command_line.h"
++#include "base/functional/bind.h"
++#include "base/location.h"
++#include "base/task/sequenced_task_runner.h"
++#include "base/time/time.h"
++#include "chrome/browser/amigo/link_cleaner.h"
++#include "content/public/browser/navigation_handle.h"
++#include "content/public/browser/navigation_throttle_registry.h"
++#include "content/public/browser/page_navigator.h"
++#include "content/public/browser/web_contents.h"
++#include "content/public/browser/web_contents_user_data.h"
++#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
++#include "ui/base/page_transition_types.h"
++#include "url/gurl.h"
++#include "url/origin.h"
++
++namespace amigo {
++
++namespace {
++
++// Remembers the hosts whose addresses were just cleaned in the tab: if a site
++// insists on the original address, it's opened as is.
++class RecentHosts : public content::WebContentsUserData<RecentHosts> {
++ public:
++  ~RecentHosts() override = default;
++
++  // Returns false if `host` was already added in the last seconds.
++  bool Add(std::string host) {
++    const base::TimeTicks now = base::TimeTicks::Now();
++    std::erase_if(items_, [now](const Item& item) {
++      return now - item.time > base::Seconds(5);
++    });
++    if (std::ranges::contains(items_, host, &Item::host)) {
++      return false;
++    }
++    items_.push_back({std::move(host), now});
++    return true;
++  }
++
++ private:
++  friend class content::WebContentsUserData<RecentHosts>;
++
++  struct Item {
++    std::string host;
++    base::TimeTicks time;
++  };
++
++  explicit RecentHosts(content::WebContents* web_contents)
++      : content::WebContentsUserData<RecentHosts>(*web_contents) {}
++
++  std::vector<Item> items_;
++
++  WEB_CONTENTS_USER_DATA_KEY_DECL();
++};
++
++WEB_CONTENTS_USER_DATA_KEY_IMPL(RecentHosts);
++
++// Sites may use the parameters for their own purposes in their own links.
++bool IsSameSite(content::NavigationHandle& handle) {
++  using net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES;
++  const std::vector<GURL>& chain = handle.GetRedirectChain();
++  if (chain.size() > 1) {
++    return net::registry_controlled_domains::SameDomainOrHost(
++        chain[chain.size() - 2], handle.GetURL(), INCLUDE_PRIVATE_REGISTRIES);
++  }
++  const std::optional<url::Origin>& initiator = handle.GetInitiatorOrigin();
++  return initiator &&
++         net::registry_controlled_domains::SameDomainOrHost(
++             handle.GetURL(), *initiator, INCLUDE_PRIVATE_REGISTRIES);
++}
++
++std::optional<GURL> GetCleanUrl(content::NavigationHandle& handle) {
++  const GURL& url = handle.GetURL();
++  std::optional<GURL> result = SkipRedirector(url);
++  if (result) {
++    std::optional<GURL> without_parameters = RemoveTrackingParameters(*result);
++    return without_parameters ? without_parameters : result;
++  }
++  return IsSameSite(handle) ? std::nullopt : RemoveTrackingParameters(url);
++}
++
++}  // namespace
++
++// static
++void LinkCleanerNavigationThrottle::MaybeCreateAndAdd(
++    content::NavigationThrottleRegistry& registry) {
++  content::NavigationHandle& handle = registry.GetNavigationHandle();
++  if (!handle.IsInPrimaryMainFrame() ||
++      base::CommandLine::ForCurrentProcess()->HasSwitch(
++          kDisableLinkCleanerSwitch)) {
++    return;
++  }
++  // The address of a page which is already in the history was checked before.
++  const ui::PageTransition transition = handle.GetPageTransition();
++  if ((transition & ui::PAGE_TRANSITION_FORWARD_BACK) ||
++      ui::PageTransitionCoreTypeIs(transition, ui::PAGE_TRANSITION_RELOAD)) {
++    return;
++  }
++  registry.AddThrottle(
++      std::make_unique<LinkCleanerNavigationThrottle>(registry));
++}
++
++LinkCleanerNavigationThrottle::LinkCleanerNavigationThrottle(
++    content::NavigationThrottleRegistry& registry)
++    : content::NavigationThrottle(registry) {}
++
++LinkCleanerNavigationThrottle::~LinkCleanerNavigationThrottle() = default;
++
++content::NavigationThrottle::ThrottleCheckResult
++LinkCleanerNavigationThrottle::WillStartRequest() {
++  return MaybeOpenCleanUrl();
++}
++
++content::NavigationThrottle::ThrottleCheckResult
++LinkCleanerNavigationThrottle::WillRedirectRequest() {
++  return MaybeOpenCleanUrl();
++}
++
++const char* LinkCleanerNavigationThrottle::GetNameForLogging() {
++  return "AmigoLinkCleanerNavigationThrottle";
++}
++
++content::NavigationThrottle::ThrottleCheckResult
++LinkCleanerNavigationThrottle::MaybeOpenCleanUrl() {
++  content::NavigationHandle& handle = *navigation_handle();
++  if (handle.IsPost()) {
++    return PROCEED;
++  }
++  std::optional<GURL> clean_url = GetCleanUrl(handle);
++  if (!clean_url || *clean_url == handle.GetURL()) {
++    return PROCEED;
++  }
++  content::WebContents* web_contents = handle.GetWebContents();
++  RecentHosts::CreateForWebContents(web_contents);
++  if (!RecentHosts::FromWebContents(web_contents)
++           ->Add(std::string(clean_url->host()))) {
++    return PROCEED;
++  }
++
++  content::OpenURLParams params =
++      content::OpenURLParams::FromNavigationHandle(&handle);
++  params.url = *std::move(clean_url);
++  if (params.is_renderer_initiated) {
++    params.transition = ui::PAGE_TRANSITION_CLIENT_REDIRECT;
++    if (!params.initiator_origin) {
++      params.initiator_origin = url::Origin::Create(handle.GetURL());
++    }
++  }
++  // It's a new navigation.
++  params.redirect_chain.clear();
++
++  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++      FROM_HERE, base::BindOnce(
++                     [](base::WeakPtr<content::WebContents> web_contents,
++                        const content::OpenURLParams& params) {
++                       if (web_contents) {
++                         web_contents->OpenURL(
++                             params, /*navigation_handle_callback=*/{});
++                       }
++                     },
++                     web_contents->GetWeakPtr(), std::move(params)));
++  return CANCEL;
++}
++
++}  // namespace amigo
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/amigo/link_cleaner_navigation_throttle.h
+@@ -0,0 +1,45 @@
++// Copyright (c) 2021 The Brave Authors. All rights reserved.
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this file,
++// You can obtain one at https://mozilla.org/MPL/2.0/.
++
++#ifndef CHROME_BROWSER_AMIGO_LINK_CLEANER_NAVIGATION_THROTTLE_H_
++#define CHROME_BROWSER_AMIGO_LINK_CLEANER_NAVIGATION_THROTTLE_H_
++
++#include "content/public/browser/navigation_throttle.h"
++
++namespace content {
++class NavigationThrottleRegistry;
++}  // namespace content
++
++namespace amigo {
++
++// Turns the link cleaner off.
++inline constexpr char kDisableLinkCleanerSwitch[] =
++    "disable-amigo-link-cleaner";
++
++// Opens clean addresses instead of the ones with tracking parameters and of the
++// ones which lead through tracking redirectors.
++class LinkCleanerNavigationThrottle : public content::NavigationThrottle {
++ public:
++  static void MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry);
++
++  explicit LinkCleanerNavigationThrottle(
++      content::NavigationThrottleRegistry& registry);
++  LinkCleanerNavigationThrottle(const LinkCleanerNavigationThrottle&) = delete;
++  LinkCleanerNavigationThrottle& operator=(
++      const LinkCleanerNavigationThrottle&) = delete;
++  ~LinkCleanerNavigationThrottle() override;
++
++  // content::NavigationThrottle:
++  ThrottleCheckResult WillStartRequest() override;
++  ThrottleCheckResult WillRedirectRequest() override;
++  const char* GetNameForLogging() override;
++
++ private:
++  ThrottleCheckResult MaybeOpenCleanUrl();
++};
++
++}  // namespace amigo
++
++#endif  // CHROME_BROWSER_AMIGO_LINK_CLEANER_NAVIGATION_THROTTLE_H_
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/amigo/link_cleaner_rules.h
+@@ -0,0 +1,73 @@
++// Copyright (c) 2021 The Brave Authors. All rights reserved.
++// This Source Code Form is subject to the terms of the Mozilla Public
++// License, v. 2.0. If a copy of the MPL was not distributed with this file,
++// You can obtain one at https://mozilla.org/MPL/2.0/.
++
++// The rules come from brave-lists/debounce.json and brave-lists/query-filter.json
++// of https://github.com/brave/adblock-lists.
++
++#ifndef CHROME_BROWSER_AMIGO_LINK_CLEANER_RULES_H_
++#define CHROME_BROWSER_AMIGO_LINK_CLEANER_RULES_H_
++
++namespace amigo {
++
++// Pages which only count the click and send the user on to the address which
++// is written in their own URL.
++inline constexpr char kDebounceRules[] = R"json([
++{"include": ["*://*.prsm1.com/r?*", "*://lcmspubcontact.lc.ca.gov/PublicLCMS/LinkTracking.php?*", "*://cc.zdnet.com/v1/otc/*", "*://cc.cnet.com/v1/otc/*", "*://cc.mashable.com/v1/*", "*://howl.me/link/?*", "*://www.pntrac.com/t/*", "*://track.flexlinks.com/a.ashx?*", "*://www.wordseed.com/go/*", "*://visit.ws/visit/*", "*://laylo.co/e/*", "*://llo.to/e/*", "*://g-o-media.digidip.net/visit?*", "*://www.dpbolvw.net/click-*", "*://www.tkqlhce.com/click-", "*://backerkit.com/ahoy/messages/*/click?*", "*://www.sopasti.com/anime.php?*", "*://flake.creditcable.info/*", "*://www.forocoches.com/link.php?*", "*://mcpedl.com/leaving/?*", "*://track.effiliation.com/servlet/effi.redir*", "*://go.skimresources.com/*", "*://shop-links.co/link*", "*://www.jdoqocy.com/click-*", "*://www.kqzyfj.com/click-*", "*://www.pjtra.com/t/*", "*://*.narrativ.com/api/v0/client_redirect/*", "*://c.pepperjamnetwork.com/click*", "*://*.avantlink.com/click.php?*", "*://*.pjatr.com/t/*", "*://www.pntrs.com/t/*", "*://*.nordstrom.com/Linkshare?*", "*://pj.nutribullet.com/t/*", "*://www.gopjn.com/t/*", "*://pvn.mediamarkt.de/trck/eclick/*", "*://pvn.saturn.de/trck/eclick/*", "*://api.bam-x.com/api/v1/clickmate/*", "*://go.redirectingat.com/*", "*://x.chip.de/linktrack/button/*", "*://*.mailchimp.com/mctx/clicks?*", "*://*.tradedoubler.com/click?*", "*://cc.techbargains.com/v1/otc/*", "*://www.anrdoezrs.net/click-*"], "action": "redirect", "param": "url"},
++{"include": ["*://t.cfjump.com/*"], "action": "redirect", "param": "Url"},
++{"include": ["*://r.bttn.io/*"], "action": "redirect", "param": "btn_url"},
++{"include": ["*://trk.pmsrv.co/v2/trk?*", "*://trk.pm-srv.co/v2/trk?*"], "action": "redirect", "param": "rurl"},
++{"include": ["*://app.hive.co/email/elt/*"], "action": "redirect", "param": "next"},
++{"include": ["*://redir.tradedoubler.com/*"], "action": "redirect", "param": "_td_deeplink"},
++{"include": ["*://clicks.trx-hub.com/xid/*"], "action": "redirect", "param": "q"},
++{"include": ["*://www.zenaps.com/rclick.php*"], "action": "redirect", "param": "pr"},
++{"include": ["*://www.clixgalore.com/Lead.aspx*"], "prepend_scheme": "http", "action": "redirect", "param": "AffDirectURL"},
++{"include": ["*://www.clixgalore.com/Lead.aspx*"], "prepend_scheme": "http", "action": "redirect", "param": "LP"},
++{"include": ["*://rd.bizrate.com/rd2?*", "*://rd.connexity.net/rd?*", "*://rd.bizrate.com/rd?*"], "action": "redirect", "param": "t"},
++{"include": ["*://ad.atdmt.com/s/go;*"], "action": "redirect", "param": "h"},
++{"include": ["*://*.demdex.net/*"], "action": "redirect", "param": "d_rd"},
++{"include": ["*://www.awin1.com/cread.php?*"], "action": "redirect", "param": "ued"},
++{"include": ["*://www.awin1.com/cread.php?*", "*://www.awin1.com/awclick.php?*"], "action": "redirect", "param": "p"},
++{"include": ["*://search.app/?*", "*://*.getprice.com.au/prodhits.aspx?*"], "action": "redirect", "param": "link"},
++{"include": ["*://www.shareasale.com/r.cfm?*", "*://shareasale.com/r.cfm?*", "*://www.shareasale-analytics.com/r.cfm?*", "*://shareasale-analytics.com/r.cfm?*"], "prepend_scheme": "https", "action": "redirect", "param": "urllink"},
++{"include": ["*://click.icptrack.com/icp/relay.php*"], "action": "redirect", "param": "destination"},
++{"include": ["*://t.lever-analytics.com/email-link?", "*://cat.criteo.com/beacon?*"], "action": "redirect", "param": "dest"},
++{"include": ["*://*.dttq.net/c/*", "*://c212.net/c/link/?*", "*://*.c9ftyd.net/c/*", "*://*.iyhh.net/c/*", "*://*.glg9ob.net/c/*", "*://*.evyy.net/c/*", "*://*.uikc.net/c/*", "*://*.ztk5.net/*", "*://*.rg35.net/*", "*://sherlock.scribblelive.com/r?*", "*://*.engage.squarespace-mail.com/r?*", "*://engage.squarespace-mail.com/r?*", "*://goto.target.com/c/*", "*://goto.walmart.com/c/*", "*://*.sjv.io/c/*", "*://*.8ocm68.net/c/*", "*://*.xovt.net/c/*", "*://*.i114863.net/c/*", "*://*.58dp.net/c/*", "*://*.pxf.io/c/*", "*://*.7tiv.net/c/*", "*://*.5ad6.net/c/*", "*://*.q77h.net/c/*", "*://*.3uu8.net/c/*", "*://*.uxsi.net/c/*", "*://*.njih.net/c/*", "*://*.pdy5.net/c/*", "*://*.igs4ds.net/c/*", "*://*.mvvx.net/c/*", "*://*.xwrk.net/c/*", "*://*.fziv.net/c/*", "*://*.lvuv.net/c/*", "*://*.xibx.net/c/*", "*://*.attfm2.net/c/*", "*://*.tkjf.net/c/*", "*://deeplink-bh.datafeedfile.com/sl/*", "*://deeplink-bh.datafeedfile.com/sl?*", "*://*.a9yw.net/c/*", "*://*.pfm4.net/c/*", "*://*.i254217.net/c/*", "*://*.i182465.net/c/*", "*://*.vthnbx.net/c/*", "*://*.ryvx.net/c/*", "*://*.7eer.net/c/*", "*://microsoft.msafflnk.net/c/*", "*://*.i312864.net/c/*", "*://*.tmfhgn.net/c/*", "*://*.obak77.net/c/*", "*://*.yvzx.net/c/*", "*://goto.carters.com/c/*", "*://*.ioym.net/c/*", "*://*.ntaf.net/c/*", "*://*.zlwlj8.net/c/*", "*://*.uvwgb9.net/c/*", "*://*.3anx.net/c/*", "*://*.rrmo.net/c/*", "*://*.i308314.net/c/*", "*://*.uqhv.net/c/*", "*://*.vzew.net/c/*", "*://*.qflm.net/c/*", "*://*.rfvk.net/c/*", "*://redirect.viglink.com/*", "*://*.am3t9s.net/*"], "action": "redirect", "param": "u"},
++{"include": ["*://ck.jp.ap.valuecommerce.com/servlet/referral?*", "*://atrrd.valuecommerce.com/resolve/*", "*://*.valuecommerce.ne.jp/cgi-bin/*"], "action": "redirect", "param": "vc_url"},
++{"include": ["*://target.georiot.com/*"], "action": "redirect", "param": "GR_URL"},
++{"include": ["*://click.linksynergy.com/deeplink*"], "action": "redirect", "param": "murl"},
++{"include": ["*://*.ouo.today/*"], "action": "base64,redirect", "param": "cr"},
++{"include": ["*://www.ojrq.net/p/*"], "action": "redirect", "param": "return"},
++{"include": ["*://d.agkn.com/pixel/*"], "action": "redirect", "param": "l1"},
++{"include": ["*://t.mailpgn.com/l/*"], "action": "redirect", "param": "fl"},
++{"include": ["*://jsv3.recruitics.com/redirect?*"], "action": "redirect", "param": "rx_url"},
++{"include": ["*://app.adjust.com/*"], "action": "redirect", "param": "redirect"},
++{"include": ["*://pvn.mediamarkt.de/trck/eclick/*"], "action": "base64,redirect", "param": "url64fb"},
++{"include": ["*://www.googleadservices.com/pagead/aclk?*"], "action": "redirect", "param": "adurl"},
++{"include": ["*://*.lt.acemlna.com/Prod/link-tracker?*", "*://*.lt.acemlnb.com/Prod/link-tracker?*", "*://*.lt.acemlnc.com/Prod/link-tracker?*", "*://*.lt.acemlnd.com/Prod/link-tracker?*", "*://*.lt.emlnk.com/Prod/link-tracker?*", "*://*.lt.emlnk1.com/Prod/link-tracker?*", "*://*.lt.emlnk2.com/Prod/link-tracker?*", "*://*.lt.emlnk3.com/Prod/link-tracker?*", "*://*.lt.emlnk4.com/Prod/link-tracker?*", "*://*.lt.emlnk5.com/Prod/link-tracker?*", "*://*.lt.emlnk6.com/Prod/link-tracker?*", "*://*.lt.emlnk7.com/Prod/link-tracker?*", "*://*.lt.emlnk8.com/Prod/link-tracker?*", "*://*.lt.emlnk9.com/Prod/link-tracker?*", "*://*.bluelena.io/Prod/link-tracker?*", "*://*.golfbacksolutions.com/Prod/link-tracker?*", "*://*.prospect2.com/Prod/link-tracker?*"], "action": "base64,redirect", "param": "redirectUrl"},
++{"include": ["*://*.page.link/?*"], "action": "redirect", "param": "ofl"},
++{"include": ["*://*.cdn.ampproject.org/c/s/*"], "prepend_scheme": "https", "action": "regex-path", "param": "^/c/s/(.*)$"},
++{"include": ["*://click.redditmail.com/*"], "action": "regex-path", "param": "^/CL0/([^/]+)/.*$"},
++{"include": ["*://*.streak-link.com/*", "*://streaklinks.com/*"], "action": "regex-path", "param": "^/[^/]+/(.*)$"},
++{"include": ["*://*.turbopages.org/*/s/*"], "prepend_scheme": "https", "action": "regex-path", "param": "^/([^/]+)/s(/.*)$"},
++{"include": ["*://click.pstmrk.it/2s/*", "*://click.pstmrk.it/2sm/*", "*://click.pstmrk.it/2ts/*", "*://click.pstmrk.it/3s/*", "*://click.pstmrk.it/3ts/*"], "prepend_scheme": "https", "action": "regex-path", "param": "^/[23]t?sm?/([^/]+)/.*$"},
++{"include": ["*://click.pstmrk.it/2/*", "*://click.pstmrk.it/2m/*", "*://click.pstmrk.it/3/*"], "prepend_scheme": "http", "action": "regex-path", "param": "^/[23]m?/([^/]+)/.*$"},
++{"include": ["*://*.awstrack.me/L0/*"], "action": "regex-path", "param": "^/L0/([^/]+)/.*$"},
++{"include": ["*://shopping.yahoo.com/rdlw?*"], "action": "redirect", "param": "gcReferrer"},
++{"include": ["*://www.google.com/amp/s/*"], "prepend_scheme": "https", "action": "regex-path", "param": "^/amp/s/(.*)$"},
++{"include": ["https://buy.geni.us/Proxy.ashx?*"], "action": "redirect", "param": "GR_URL"},
++{"include": ["*://y2u.be/*"], "action": "regex-path-template", "param": "^/([^/]+)$", "redirect_url_template": "https://www.youtube.com/watch?v=$1"}
++])json";
++
++// Query parameters which only identify the user or the click.
++inline constexpr char kQueryFilterRules[] = R"json([
++{"include": ["*://*/*"], "params": ["__hsfp", "__hssc", "__hstc", "__s", "_bhlid", "_branch_match_id", "_branch_referrer", "_gl", "_hsenc", "_openstat", "at_recipient_id", "at_recipient_list", "bbeml", "bsft_clkid", "bsft_uid", "dclid", "et_rid", "fb_action_ids", "fb_comment_id", "fbclid", "gclid", "guce_referrer", "guce_referrer_sig", "hsCtaTracking", "irclickid", "mc_eid", "ml_subscriber", "ml_subscriber_hash", "msclkid", "mtm_cid", "oft_c", "oft_ck", "oft_d", "oft_id", "oft_ids", "oft_k", "oft_lk", "oft_sk", "oly_anon_id", "oly_enc_id", "pk_cid", "rb_clickid", "s_cid", "sc_customer", "sc_eh", "sc_uid", "sfmc_activityid", "sfmc_id", "sms_click", "sms_source", "sms_uph", "srsltid", "ss_email_id", "syclid", "ttclid", "twclid", "unicorn_click_id", "vero_conv", "vero_id", "vgo_ee", "wbraid", "wickedid", "yclid", "ymclid", "ysclid"]},
++{"include": ["*://*.instagram.com/*", "*://instagram.com/*"], "params": ["igsh", "igshid", "stkn"]},
++{"include": ["*://*.twitter.com/*", "*://twitter.com/*", "*://*.x.com/*", "*://x.com/*"], "params": ["a", "ref_src", "ref_url", "s", "t"]},
++{"include": ["*://*.youtube.com/*", "*://youtube.com/*", "*://youtu.be/*"], "params": ["si"]}
++])json";
++
++}  // namespace amigo
++
++#endif  // CHROME_BROWSER_AMIGO_LINK_CLEANER_RULES_H_
+--- a/chrome/browser/browser_features.cc
++++ b/chrome/browser/browser_features.cc
+@@ -103,7 +103,8 @@ BASE_FEATURE(kNetworkAnnotationMonitoring, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ // This flag is used for enabling New Tab Page triggered prerendering. See
+ // crbug.com/40275094 for more details of New Tab Page triggered prerendering.
+-BASE_FEATURE(kNewTabPageTriggerForPrerender2, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kNewTabPageTriggerForPrerender2,
++             base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // This flag is used for enabling New Tab Page triggered prefetch. See
+ // crbug.com/421941586 for more details of New Tab Page triggered prefetching.
+--- a/chrome/browser/chrome_browser_main.cc
++++ b/chrome/browser/chrome_browser_main.cc
+@@ -1363,7 +1363,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
+   if (first_run::IsChromeFirstRun()) {
+     if (!base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kApp) &&
+         !base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kAppId)) {
+-      browser_creator_->AddFirstRunTabs({GURL("chrome://ungoogled-first-run")});
+       browser_creator_->AddFirstRunTabs(master_prefs_->new_tabs);
+     }
+   }
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -409,6 +409,7 @@
+ #include "device/vr/buildflags/buildflags.h"
+ #include "extensions/browser/browser_frame_context_data.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "extensions/common/amigo_extension_ids.h"
+ #include "extensions/common/extension_features.h"
+ #include "extensions/common/switches.h"
+ #include "google_apis/gaia/gaia_urls.h"
+@@ -2296,6 +2297,14 @@ void ChromeContentBrowserClient::GetAdditionalViewSourceSchemes(
+ #endif
+ }
+ 
++bool ChromeContentBrowserClient::IsViewSourceAllowedForURL(const GURL& url) {
++#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
++  return !amigo::IsBuiltInPage(url);
++#else
++  return true;
++#endif
++}
++
+ network::mojom::IPAddressSpace
+ ChromeContentBrowserClient::DetermineAddressSpaceFromURL(const GURL& url) {
+   if (url.SchemeIs(chrome::kChromeSearchScheme)) {
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -265,6 +265,7 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
+   bool IsInternalScheme(const GURL& url) override;
+   void GetAdditionalViewSourceSchemes(
+       std::vector<std::string>* additional_schemes) override;
++  bool IsViewSourceAllowedForURL(const GURL& url) override;
+   network::mojom::IPAddressSpace DetermineAddressSpaceFromURL(
+       const GURL& url) override;
+   void LogWebUIUsage(
+--- a/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
++++ b/chrome/browser/chrome_content_browser_client_navigation_throttles.cc
+@@ -9,6 +9,7 @@
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
+ #include "chrome/browser/actor/actor_navigation_throttle.h"
++#include "chrome/browser/amigo/link_cleaner_navigation_throttle.h"
+ #include "chrome/browser/autocomplete/aim_eligibility_refresh_navigation_throttle.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/contextual_tasks/contextual_tasks_navigation_throttle.h"
+@@ -452,6 +453,8 @@ void CreateAndAddChromeThrottlesForNavigation(
+ 
+   registry.AddThrottle(std::make_unique<LoginNavigationThrottle>(registry));
+ 
++  amigo::LinkCleanerNavigationThrottle::MaybeCreateAndAdd(registry);
++
+   if (base::FeatureList::IsEnabled(omnibox::kDefaultTypedNavigationsToHttps)) {
+     TypedNavigationUpgradeThrottle::MaybeCreateAndAdd(registry);
+   }
+--- a/chrome/browser/devtools/devtools_availability_checker.cc
++++ b/chrome/browser/devtools/devtools_availability_checker.cc
+@@ -29,6 +29,7 @@
+ #include "content/public/browser/render_frame_host.h"
+ #include "content/public/browser/web_contents.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "extensions/common/amigo_extension_ids.h"
+ #include "url/gurl.h"
+ #include "url/url_constants.h"
+ 
+@@ -203,6 +204,11 @@ DevToolsBlockReason GetDevToolsBlockReason(Profile* profile,
+     return GetDevToolsBlockReason(
+         profile, static_cast<const extensions::Extension*>(nullptr));
+   }
++#if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
++  if (amigo::IsBuiltInPage(web_contents->GetLastCommittedURL())) {
++    return DevToolsBlockReason::kForceInstalledExtension;
++  }
++#endif
+ 
+   if (base::FeatureList::IsEnabled(features::kDevToolsTargetLevelEvaluation)) {
+     if (content::RenderFrameHost* main_frame =
+@@ -298,6 +304,10 @@ DevToolsBlockReason GetDevToolsBlockReason(
+     const extensions::Extension* extension) {
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+   if (extension) {
++    if (extensions::Manifest::IsComponentLocation(extension->location()) &&
++        amigo::IsBuiltInExtension(extension->id())) {
++      return DevToolsBlockReason::kForceInstalledExtension;
++    }
+     if (std::optional<DevToolsBlockReason> reason =
+             GetUrlPoliciesBlockReason(profile, extension->url())) {
+       return *reason;
+@@ -374,6 +384,9 @@ DevToolsBlockReason GetDevToolsBlockReason(Profile* profile, const GURL& url) {
+     return DevToolsBlockReason::kNotBlocked;
+   }
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
++  if (amigo::IsBuiltInPage(url)) {
++    return DevToolsBlockReason::kForceInstalledExtension;
++  }
+   if (url.SchemeIs(extensions::kExtensionScheme)) {
+     if (const extensions::Extension* extension =
+             extensions::ExtensionRegistry::Get(profile)->GetExtensionById(
 --- a/chrome/browser/download/chrome_download_manager_delegate.cc
 +++ b/chrome/browser/download/chrome_download_manager_delegate.cc
-@@ -2,6 +2,7 @@
+@@ -2,6 +2,8 @@
  // Use of this source code is governed by a BSD-style license that can be
  // found in the LICENSE file.
  
 +#include "chrome/browser/extensions/amigo/firefox_addon_installer.h"
++#include "chrome/browser/extensions/amigo/opera_package_installer.h"
  #include "chrome/browser/download/chrome_download_manager_delegate.h"
  
  #include <algorithm>
-@@ -146,6 +147,7 @@
+@@ -146,6 +148,7 @@
  
  #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
  #include "chrome/browser/extensions/api/downloads/downloads_api.h"
@@ -417,13 +1169,15 @@ new file mode 100644
  #include "extensions/browser/crx_installer.h"
  #include "extensions/browser/extension_util.h"
  #include "extensions/browser/webstore_installer.h"
-@@ -1224,7 +1226,11 @@ bool ChromeDownloadManagerDelegate::ShouldOpenDownload(
+@@ -1224,7 +1227,13 @@ bool ChromeDownloadManagerDelegate::ShouldOpenDownload(
          &ChromeDownloadManagerDelegate::OnInstallerDone,
          weak_ptr_factory_.GetWeakPtr(), token, std::move(callback)));
  
 -    installer->InstallCrx(item->GetFullPath());
 +    if (amigo::IsFirefoxAddonDownload(*item)) {
 +      amigo::InstallFirefoxAddon(installer, item->GetFullPath());
++    } else if (amigo::IsOperaPackageDownload(*item)) {
++      amigo::InstallOperaPackage(installer, item->GetFullPath());
 +    } else {
 +      installer->InstallCrx(item->GetFullPath());
 +    }
@@ -469,7 +1223,7 @@ new file mode 100644
    }
 --- a/chrome/browser/extensions/BUILD.gn
 +++ b/chrome/browser/extensions/BUILD.gn
-@@ -62,6 +62,10 @@ source_set("extensions") {
+@@ -62,6 +62,12 @@ source_set("extensions") {
      "activity_log/database_string_table.h",
      "activity_log/fullstream_ui_policy.cc",
      "activity_log/fullstream_ui_policy.h",
@@ -477,10 +1231,12 @@ new file mode 100644
 +    "amigo/extension_preinstaller.h",
 +    "amigo/firefox_addon_installer.cc",
 +    "amigo/firefox_addon_installer.h",
++    "amigo/opera_package_installer.cc",
++    "amigo/opera_package_installer.h",
      "api/bookmarks/bookmarks_api.cc",
      "api/bookmarks/bookmarks_api.h",
      "api/bookmarks/bookmarks_api_watcher.cc",
-@@ -541,6 +545,7 @@ source_set("extensions") {
+@@ -541,6 +547,7 @@ source_set("extensions") {
      "//chrome/browser/renderer_host",
      "//chrome/browser/resource_coordinator:utils",
      "//chrome/browser/resources:component_extension_resources",
@@ -1206,6 +1962,241 @@ new file mode 100644
 +}  // namespace amigo
 +
 +#endif  // CHROME_BROWSER_EXTENSIONS_AMIGO_FIREFOX_ADDON_INSTALLER_H_
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/extensions/amigo/opera_package_installer.cc
+@@ -0,0 +1,181 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "chrome/browser/extensions/amigo/opera_package_installer.h"
++
++#include <algorithm>
++#include <array>
++#include <memory>
++#include <utility>
++#include <vector>
++
++#include "base/base64.h"
++#include "base/files/file_util.h"
++#include "base/files/scoped_temp_dir.h"
++#include "base/functional/bind.h"
++#include "base/numerics/byte_conversions.h"
++#include "base/strings/utf_string_conversions.h"
++#include "components/crx_file/id_util.h"
++#include "crypto/keypair.h"
++#include "crypto/sign.h"
++#include "extensions/browser/crx_installer.h"
++#include "extensions/browser/extension_file_task_runner.h"
++#include "extensions/browser/install/crx_install_error.h"
++#include "extensions/browser/zipfile_installer.h"
++
++namespace amigo {
++
++namespace {
++
++// "Cr24", version, size of the key, size of the signature.
++constexpr size_t kHeaderSize = 16;
++constexpr auto kMagic = std::to_array<uint8_t>({'C', 'r', '2', '4'});
++constexpr uint32_t kVersion = 2;
++// The limits that were used while the format was supported.
++constexpr uint32_t kMaxPublicKeySize = 1 << 16;
++constexpr uint32_t kMaxSignatureSize = 1 << 16;
++
++struct PreparedPackage {
++  // Not set if the package has another format.
++  bool is_crx2 = false;
++  std::string error;
++  std::string id;
++  std::string public_key;
++  std::unique_ptr<base::ScopedTempDir> temp_dir;
++};
++
++base::FilePath GetZipFile(const base::ScopedTempDir& temp_dir) {
++  return temp_dir.GetPath().Append(FILE_PATH_LITERAL("extension.zip"));
++}
++
++// The directory itself is moved by the installer, so use a nested one.
++base::FilePath GetUnzipDir(const base::ScopedTempDir& temp_dir) {
++  return temp_dir.GetPath().Append(FILE_PATH_LITERAL("extension"));
++}
++
++PreparedPackage PreparePackage(const base::FilePath& package_file) {
++  PreparedPackage result;
++  const std::optional<std::vector<uint8_t>> data =
++      base::ReadFileToBytes(package_file);
++  // CrxInstaller reports the error if the file cannot be read.
++  if (!data || !IsCrx2Package(*data)) {
++    return result;
++  }
++  result.is_crx2 = true;
++  const std::optional<Crx2Package> package = ParseCrx2Package(*data);
++  if (!package) {
++    result.error = "The package is damaged.";
++    return result;
++  }
++  auto temp_dir = std::make_unique<base::ScopedTempDir>();
++  if (!temp_dir->CreateUniqueTempDir() ||
++      !base::CreateDirectory(GetUnzipDir(*temp_dir)) ||
++      !base::WriteFile(GetZipFile(*temp_dir), package->archive)) {
++    result.error = "Could not write the package.";
++    return result;
++  }
++  // The downloaded file is not needed any more.
++  base::DeleteFile(package_file);
++  result.id = package->id;
++  result.public_key = package->public_key;
++  result.temp_dir = std::move(temp_dir);
++  return result;
++}
++
++void DeleteTempDir(std::unique_ptr<base::ScopedTempDir> temp_dir) {
++  extensions::GetExtensionFileTaskRunner()->DeleteSoon(FROM_HERE,
++                                                       std::move(temp_dir));
++}
++
++void OnUnzipped(scoped_refptr<extensions::CrxInstaller> installer,
++                PreparedPackage package,
++                const base::FilePath& zip_file,
++                const base::FilePath& unzip_dir,
++                const std::string& error) {
++  if (!error.empty()) {
++    installer->ReportConversionFailure(base::UTF8ToUTF16(error));
++    DeleteTempDir(std::move(package.temp_dir));
++    return;
++  }
++  // Keeps the directory until the extension is installed.
++  installer->AddInstallerCallback(base::BindOnce(
++      [](std::unique_ptr<base::ScopedTempDir> temp_dir,
++         const std::optional<extensions::CrxInstallError>&) {
++        DeleteTempDir(std::move(temp_dir));
++      },
++      std::move(package.temp_dir)));
++  installer->set_expected_id(package.id);
++  installer->InstallUnpackedCrx(package.id, package.public_key, unzip_dir);
++}
++
++void OnPrepared(scoped_refptr<extensions::CrxInstaller> installer,
++                const base::FilePath& package_file,
++                PreparedPackage package) {
++  if (!package.is_crx2) {
++    installer->InstallCrx(package_file);
++    return;
++  }
++  if (!package.error.empty()) {
++    installer->ReportConversionFailure(base::UTF8ToUTF16(package.error));
++    return;
++  }
++  const base::FilePath zip_file = GetZipFile(*package.temp_dir);
++  const base::FilePath unzip_dir = GetUnzipDir(*package.temp_dir);
++  extensions::ZipFileInstaller::Create(
++      extensions::GetExtensionFileTaskRunner(),
++      base::BindOnce(&OnUnzipped, std::move(installer), std::move(package)))
++      ->LoadFromZipFileInDir(zip_file, unzip_dir);
++}
++
++}  // namespace
++
++bool IsCrx2Package(base::span<const uint8_t> data) {
++  return data.size() >= kHeaderSize &&
++         std::ranges::equal(data.first(kMagic.size()), kMagic) &&
++         base::U32FromLittleEndian(data.subspan<4, 4>()) == kVersion;
++}
++
++std::optional<Crx2Package> ParseCrx2Package(base::span<const uint8_t> data) {
++  if (!IsCrx2Package(data)) {
++    return std::nullopt;
++  }
++  const uint32_t key_size = base::U32FromLittleEndian(data.subspan<8, 4>());
++  const uint32_t signature_size =
++      base::U32FromLittleEndian(data.subspan<12, 4>());
++  if (key_size == 0 || key_size > kMaxPublicKeySize || signature_size == 0 ||
++      signature_size > kMaxSignatureSize ||
++      data.size() <= kHeaderSize + key_size + signature_size) {
++    return std::nullopt;
++  }
++  const base::span<const uint8_t> key = data.subspan(kHeaderSize, key_size);
++  const base::span<const uint8_t> signature =
++      data.subspan(kHeaderSize + key_size, signature_size);
++  const base::span<const uint8_t> archive =
++      data.subspan(kHeaderSize + key_size + signature_size);
++
++  const std::optional<crypto::keypair::PublicKey> public_key =
++      crypto::keypair::PublicKey::FromSubjectPublicKeyInfo(key);
++  // The format has no other kind of signature. The package is received over
++  // HTTPS from the store, so this is only an additional check.
++  if (!public_key || !public_key->IsRsa() ||
++      !crypto::sign::Verify(crypto::sign::SignatureKind::RSA_PKCS1_SHA1,
++                            *public_key, archive, signature)) {
++    return std::nullopt;
++  }
++
++  Crx2Package package;
++  package.id = crx_file::id_util::GenerateId(key);
++  package.public_key = base::Base64Encode(key);
++  package.archive = archive;
++  return package;
++}
++
++void InstallOperaPackage(scoped_refptr<extensions::CrxInstaller> installer,
++                         const base::FilePath& package_file) {
++  extensions::GetExtensionFileTaskRunner()->PostTaskAndReplyWithResult(
++      FROM_HERE, base::BindOnce(&PreparePackage, package_file),
++      base::BindOnce(&OnPrepared, std::move(installer), package_file));
++}
++
++}  // namespace amigo
+new file mode 100644
+--- /dev/null
++++ b/chrome/browser/extensions/amigo/opera_package_installer.h
+@@ -0,0 +1,46 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_EXTENSIONS_AMIGO_OPERA_PACKAGE_INSTALLER_H_
++#define CHROME_BROWSER_EXTENSIONS_AMIGO_OPERA_PACKAGE_INSTALLER_H_
++
++#include <cstdint>
++#include <optional>
++#include <string>
++
++#include "base/containers/span.h"
++#include "base/files/file_path.h"
++#include "base/memory/raw_span.h"
++#include "base/memory/scoped_refptr.h"
++
++namespace extensions {
++class CrxInstaller;
++}
++
++namespace amigo {
++
++struct Crx2Package {
++  std::string id;
++  // Encoded in Base64, as in a manifest.
++  std::string public_key;
++  // The part of the parsed data with the archive.
++  base::raw_span<const uint8_t> archive;
++};
++
++// Installs a package from Opera addons. The site still offers packages of the
++// format CRX2, which CrxInstaller does not support, so they are checked and
++// unpacked here. Packages of other formats are passed to `installer` as is.
++void InstallOperaPackage(scoped_refptr<extensions::CrxInstaller> installer,
++                         const base::FilePath& package_file);
++
++// Whether `data` begins as a CRX2 package.
++bool IsCrx2Package(base::span<const uint8_t> data);
++
++// Returns nullopt if the package is damaged or its signature is wrong. Exposed
++// for testing.
++std::optional<Crx2Package> ParseCrx2Package(base::span<const uint8_t> data);
++
++}  // namespace amigo
++
++#endif  // CHROME_BROWSER_EXTENSIONS_AMIGO_OPERA_PACKAGE_INSTALLER_H_
 --- a/chrome/browser/extensions/api/BUILD.gn
 +++ b/chrome/browser/extensions/api/BUILD.gn
 @@ -68,6 +68,7 @@ group("api_implementations") {
@@ -1593,12 +2584,13 @@ new file mode 100644
        extension_misc::kAimEligibilityExtensionId,
        extension_misc::kContextualTasksExtensionId,
        extension_misc::kGlicExtensionId,
-@@ -100,6 +106,10 @@ bool IsComponentExtensionAllowlisted(int manifest_resource_id) {
+@@ -100,6 +106,11 @@ bool IsComponentExtensionAllowlisted(int manifest_resource_id) {
      case IDR_HANGOUT_SERVICES_MANIFEST_V3:
  #endif
      case IDR_AIM_ELIGIBILITY_EXTENSION_MANIFEST_JSON:
 +    case IDR_AMIGO_EXTENSIONS_MUSIC_MANIFEST_JSON:
 +    case IDR_AMIGO_EXTENSIONS_PULT_MANIFEST_JSON:
++    case IDR_AMIGO_EXTENSIONS_PULT_MANIFEST_TABS_JSON:
 +    case IDR_AMIGO_EXTENSIONS_SIDEBAR_MANIFEST_JSON:
 +    case IDR_AMIGO_EXTENSIONS_STORES_MANIFEST_JSON:
      case IDR_CONTEXTUAL_TASKS_EXTENSION_MANIFEST_JSON:
@@ -1622,17 +2614,19 @@ new file mode 100644
  #include "extensions/common/constants.h"
  #include "extensions/common/extension.h"
  #include "extensions/common/extension_features.h"
-@@ -567,6 +569,25 @@ void ComponentLoader::AddAimEligibilityExtension() {
+@@ -567,6 +569,27 @@ void ComponentLoader::AddAimEligibilityExtension() {
        base::FilePath(extension_misc::kAimEligibilityExtensionDirName));
  }
  
 +void ComponentLoader::AddAmigoExtensions() {
 +  const base::CommandLine* command_line =
 +      base::CommandLine::ForCurrentProcess();
-+  if (!command_line->HasSwitch(amigo::kDisablePultSwitch)) {
-+    Add(IDR_AMIGO_EXTENSIONS_PULT_MANIFEST_JSON,
-+        base::FilePath(FILE_PATH_LITERAL("amigo/pult")));
-+  }
++  // The list of tabs belongs to the same extension. Without "Pult" only this
++  // list remains: no new tab page, no icon and no background part.
++  Add(command_line->HasSwitch(amigo::kDisablePultSwitch)
++          ? IDR_AMIGO_EXTENSIONS_PULT_MANIFEST_TABS_JSON
++          : IDR_AMIGO_EXTENSIONS_PULT_MANIFEST_JSON,
++      base::FilePath(FILE_PATH_LITERAL("amigo/pult")));
 +  if (!command_line->HasSwitch(amigo::kDisableMusicSwitch)) {
 +    Add(IDR_AMIGO_EXTENSIONS_MUSIC_MANIFEST_JSON,
 +        base::FilePath(FILE_PATH_LITERAL("amigo/music")));
@@ -1648,7 +2642,7 @@ new file mode 100644
  void ComponentLoader::AddNewTabPageExtension() {
  #if BUILDFLAG(ENABLE_WEBUI_NTP)
    if (!base::FeatureList::IsEnabled(ntp_features::kNtpComponentExtension)) {
-@@ -809,6 +830,7 @@ void ComponentLoader::AddDefaultComponentExtensionsWithBackgroundPages(
+@@ -809,6 +832,7 @@ void ComponentLoader::AddDefaultComponentExtensionsWithBackgroundPages(
  #endif  // BUILDFLAG(IS_CHROMEOS)
    }
  
@@ -1685,6 +2679,82 @@ new file mode 100644
    LogExtensionsOnChromeUrlsSwitchWarningIfNeeded();
  
    safe_browsing_verdict_handler_.Init();
+--- a/chrome/browser/history/top_sites_factory.cc
++++ b/chrome/browser/history/top_sites_factory.cc
+@@ -110,8 +110,12 @@ void InitializePrepopulatedPageList(
+     if (hide_web_store_icon && page.url_id == IDS_WEBSTORE_URL)
+       continue;
+ 
++    // The address in the resources is changed by the domain substitution.
++    const GURL url = page.url_id == IDS_WEBSTORE_URL
++                         ? GURL("https://chromewebstore.google.com/")
++                         : GURL(l10n_util::GetStringUTF8(page.url_id));
+     prepopulated_pages->push_back(history::PrepopulatedPage(
+-        GURL(l10n_util::GetStringUTF8(page.url_id)),
++        url,
+         l10n_util::GetStringUTF16(page.title_id), page.favicon_id, page.color));
+   }
+ #endif  // !BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+--- a/chrome/browser/metrics/chrome_metrics_service_client.cc
++++ b/chrome/browser/metrics/chrome_metrics_service_client.cc
+@@ -141,7 +141,6 @@
+ #include "components/metrics/gms_metrics_provider.h"
+ #else
+ #include "chrome/browser/metrics/browser_activity_watcher.h"
+-#include "chrome/browser/performance_manager/metrics/metrics_provider_desktop.h"
+ #include "chrome/browser/skills/skills_metrics_provider.h"  // nogncheck
+ #include "chrome/browser/ui/tabs/tab_metrics_provider.h"
+ #include "components/skills/features.h"  // nogncheck
+@@ -927,9 +926,6 @@ void ChromeMetricsServiceClient::RegisterMetricsServiceProviders() {
+       std::make_unique<PageLoadMetricsProvider>());
+   metrics_service_->RegisterMetricsProvider(
+       std::make_unique<metrics::GmsMetricsProvider>());
+-#else
+-  metrics_service_->RegisterMetricsProvider(base::WrapUnique(
+-      new performance_manager::MetricsProviderDesktop(local_state)));
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
+   metrics_service_->RegisterMetricsProvider(
+--- a/chrome/browser/performance_manager/chrome_browser_main_extra_parts_performance_manager.cc
++++ b/chrome/browser/performance_manager/chrome_browser_main_extra_parts_performance_manager.cc
+@@ -19,7 +19,6 @@
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/memory/enterprise_memory_limit_pref_observer.h"
+ #include "chrome/browser/performance_manager/decorators/helpers/page_live_state_decorator_helper.h"
+-#include "chrome/browser/performance_manager/metrics/metrics_provider_desktop.h"
+ #include "chrome/browser/performance_manager/observers/page_load_metrics_observer.h"
+ #include "chrome/browser/performance_manager/policies/background_tab_loading_policy.h"
+ #include "chrome/browser/performance_manager/policies/best_effort_task_inhibiting_policy.h"
+@@ -50,7 +49,6 @@
+ #include "components/performance_manager/public/decorators/process_metrics_decorator.h"
+ #include "components/performance_manager/public/features.h"
+ #include "components/performance_manager/public/graph/graph.h"
+-#include "components/performance_manager/public/metrics/page_resource_monitor.h"
+ #include "components/performance_manager/public/priority/priority_voting_system.h"
+ #include "components/performance_manager/public/user_tuning/tab_revisit_tracker.h"
+ #include "components/prefs/pref_service.h"
+@@ -268,9 +266,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::CreatePoliciesAndDecorators(
+             performance_manager::policies::BestEffortTaskInhibitingPolicy>());
+   }
+ 
+-  graph->PassToGraph(
+-      std::make_unique<performance_manager::metrics::PageResourceMonitor>());
+-
+   if (base::FeatureList::IsEnabled(
+           performance_manager::features::kThrottleUnimportantFrameRate)) {
+     graph->PassToGraph(std::make_unique<
+@@ -463,11 +458,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PreMainMessageLoopRun() {
+   // created after all the extra parts have run their PostCreateThreads.
+   battery_saver_mode_manager_->Start();
+   user_performance_tuning_manager_->Start();
+-
+-  // This object is created by the metrics service before threads, but it
+-  // needs the UserPerformanceTuningManager to exist. At this point it's
+-  // instantiated, but still needs to be initialized.
+-  performance_manager::MetricsProviderDesktop::GetInstance()->Initialize();
+ #endif
+ }
+ 
 --- a/chrome/browser/prefs/browser_prefs.cc
 +++ b/chrome/browser/prefs/browser_prefs.cc
 @@ -253,6 +253,7 @@
@@ -1725,6 +2795,81 @@ new file mode 100644
        user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
  #if BUILDFLAG(IS_ANDROID)
    registry->RegisterStringPref(
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -257,6 +257,7 @@
+ #include "content/public/common/url_constants.h"
+ #include "content/public/common/url_utils.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "extensions/common/amigo_extension_ids.h"
+ #include "media/base/media_switches.h"
+ #include "mojo/public/cpp/bindings/associated_remote.h"
+ #include "net/base/network_anonymization_key.h"
+@@ -1935,7 +1936,7 @@ void RenderViewContextMenu::AppendDeveloperItems() {
+   bool hide_developer_items = IsDevToolsURL(params_.page_url) &&
+                               params_.page_url.GetQuery().find(
+                                   "debugFrontend=true") == std::string::npos;
+-  if (hide_developer_items) {
++  if (hide_developer_items || amigo::IsBuiltInPage(params_.page_url)) {
+     return;
+   }
+ 
+@@ -2690,9 +2691,11 @@ void RenderViewContextMenu::AppendPageItems() {
+ 
+     if (!glic_search_above_save_and_print) {
+       // Save as & Print
+-      menu_model_.AddItemWithStringId(IDC_SAVE_PAGE,
+-                                      IDS_CONTENT_CONTEXT_SAVEPAGEAS);
+-      menu_model_.AddItemWithStringId(IDC_PRINT, IDS_CONTENT_CONTEXT_PRINT);
++      if (!amigo::IsBuiltInPage(params_.page_url)) {
++        menu_model_.AddItemWithStringId(IDC_SAVE_PAGE,
++                                        IDS_CONTENT_CONTEXT_SAVEPAGEAS);
++        menu_model_.AddItemWithStringId(IDC_PRINT, IDS_CONTENT_CONTEXT_PRINT);
++      }
+ 
+       AppendLiveCaptionItem();
+       menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
+@@ -2731,9 +2734,11 @@ void RenderViewContextMenu::AppendPageItems() {
+ 
+     if (glic_search_above_save_and_print) {
+       // Save as & Print
+-      menu_model_.AddItemWithStringId(IDC_SAVE_PAGE,
+-                                      IDS_CONTENT_CONTEXT_SAVEPAGEAS);
+-      menu_model_.AddItemWithStringId(IDC_PRINT, IDS_CONTENT_CONTEXT_PRINT);
++      if (!amigo::IsBuiltInPage(params_.page_url)) {
++        menu_model_.AddItemWithStringId(IDC_SAVE_PAGE,
++                                        IDS_CONTENT_CONTEXT_SAVEPAGEAS);
++        menu_model_.AddItemWithStringId(IDC_PRINT, IDS_CONTENT_CONTEXT_PRINT);
++      }
+ 
+       AppendLiveCaptionItem();
+       menu_model_.AddSeparator(ui::NORMAL_SEPARATOR);
+@@ -2774,9 +2779,11 @@ void RenderViewContextMenu::AppendPageItems() {
+   if (!glic_below_search) {
+     MaybeAppendOpenGlicItem();
+   }
+-  menu_model_.AddItemWithStringId(IDC_SAVE_PAGE,
+-                                  IDS_CONTENT_CONTEXT_SAVEPAGEAS);
+-  menu_model_.AddItemWithStringId(IDC_PRINT, IDS_CONTENT_CONTEXT_PRINT);
++  if (!amigo::IsBuiltInPage(params_.page_url)) {
++    menu_model_.AddItemWithStringId(IDC_SAVE_PAGE,
++                                    IDS_CONTENT_CONTEXT_SAVEPAGEAS);
++    menu_model_.AddItemWithStringId(IDC_PRINT, IDS_CONTENT_CONTEXT_PRINT);
++  }
+   AppendLiveCaptionItem();
+   AppendMediaRouterItem();
+ 
+@@ -2911,6 +2918,10 @@ void RenderViewContextMenu::AppendLinkToTextItems() {
+ }
+ 
+ void RenderViewContextMenu::AppendPrintItem() {
++  if (amigo::IsBuiltInPage(params_.page_url)) {
++    return;
++  }
++
+   if (features::IsMenuSimplificationEnabled() && IsPasswordField() &&
+       (!params_.selection_text.empty() || params_.is_editable)) {
+     return;
 --- a/chrome/browser/resources/BUILD.gn
 +++ b/chrome/browser/resources/BUILD.gn
 @@ -49,6 +49,7 @@ group("resources") {
@@ -1735,6 +2880,99 @@ new file mode 100644
        "contextual_tasks/extension:resources",
        "omnibox_internals/aim_eligibility_extension:resources",
      ]
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -971,6 +971,9 @@ void BrowserCommandController::HandleCommandWithDisposition(
+       BookmarkAllTabs(browser_);
+       break;
+     case IDC_VIEW_SOURCE: {
++      if (!CanViewSource(browser_)) {
++        break;
++      }
+       content::WebContents* web_contents =
+           browser_->tab_strip_model()->GetActiveWebContents();
+       if (!DevToolsWindow::AllowDevToolsFor(profile(), web_contents)) {
+--- a/chrome/browser/ui/browser_commands.cc
++++ b/chrome/browser/ui/browser_commands.cc
+@@ -209,6 +209,7 @@
+ #include "content/public/common/url_constants.h"
+ #include "content/public/common/url_utils.h"
+ #include "extensions/buildflags/buildflags.h"
++#include "extensions/common/amigo_extension_ids.h"
+ #include "pdf/buildflags.h"
+ #include "printing/buildflags/buildflags.h"
+ #include "rlz/buildflags/buildflags.h"
+@@ -897,14 +898,25 @@ void RemoveCommandObserver(BrowserWindowInterface* browser,
+                                                                  observer);
+ }
+ 
++// Pages of the built-in extensions are parts of the browser: they are not
++// printed, saved or shown as source.
++bool IsBuiltInPage(content::WebContents* web_contents) {
++  return web_contents &&
++         amigo::IsBuiltInPage(web_contents->GetLastCommittedURL());
++}
++
+ int GetContentRestrictions(const BrowserWindowInterface* browser) {
+   int content_restrictions = 0;
+   WebContents* const current_tab =
+       browser->GetTabStripModel()->GetActiveWebContents();
+   if (current_tab) {
++    if (IsBuiltInPage(current_tab)) {
++      content_restrictions |= CONTENT_RESTRICTION_SAVE |
++                              CONTENT_RESTRICTION_PRINT;
++    }
+     if (CoreTabHelper* core_tab_helper =
+             CoreTabHelper::FromWebContents(current_tab)) {
+-      content_restrictions = core_tab_helper->content_restrictions();
++      content_restrictions |= core_tab_helper->content_restrictions();
+     }
+     NavigationEntry* last_committed_entry =
+         current_tab->GetController().GetLastCommittedEntry();
+@@ -2404,6 +2416,9 @@ void SavePage(BrowserWindowInterface* browser) {
+   WebContents* current_tab =
+       browser->GetTabStripModel()->GetActiveWebContents();
+   CHECK(current_tab, base::NotFatalUntil::M162);
++  if (IsBuiltInPage(current_tab)) {
++    return;
++  }
+   if (current_tab->GetContentsMimeType() == "application/pdf") {
+     base::RecordAction(UserMetricsAction("PDF.SavePage"));
+ #if BUILDFLAG(ENABLE_PDF)
+@@ -2439,6 +2454,9 @@ void Print(BrowserWindowInterface* browser) {
+ #if BUILDFLAG(ENABLE_PRINTING)
+   auto* const web_contents = printing::GetWebContentsToPrint(
+       browser->GetTabStripModel()->GetActiveTab());
++  if (IsBuiltInPage(web_contents)) {
++    return;
++  }
+ 
+   printing::StartPrint(web_contents,
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -2473,8 +2491,11 @@ bool CanPrint(BrowserWindowInterface* browser) {
+ 
+ #if BUILDFLAG(ENABLE_PRINTING)
+ void BasicPrint(BrowserWindowInterface* browser) {
+-  printing::StartBasicPrint(printing::GetWebContentsToPrint(
+-      browser->GetTabStripModel()->GetActiveTab()));
++  auto* const web_contents = printing::GetWebContentsToPrint(
++      browser->GetTabStripModel()->GetActiveTab());
++  if (!IsBuiltInPage(web_contents)) {
++    printing::StartBasicPrint(web_contents);
++  }
+ }
+ 
+ bool CanBasicPrint(BrowserWindowInterface* browser) {
+@@ -2997,7 +3018,8 @@ bool CanViewSource(BrowserWindowInterface* browser) {
+   WebContents* web_contents =
+       browser->GetTabStripModel()->GetActiveWebContents();
+ 
+-  return web_contents->GetController().CanViewSource();
++  return !IsBuiltInPage(web_contents) &&
++         web_contents->GetController().CanViewSource();
+ }
+ 
+ bool CanToggleCaretBrowsing(BrowserWindowInterface* browser) {
 --- a/chrome/browser/ui/browser_element_identifiers.cc
 +++ b/chrome/browser/ui/browser_element_identifiers.cc
 @@ -106,6 +106,7 @@ DEFINE_ELEMENT_IDENTIFIER_VALUE(kLocalWebParentApprovalDialogErrorId);
@@ -1755,6 +2993,30 @@ new file mode 100644
  DECLARE_ELEMENT_IDENTIFIER_VALUE(kNtpFooterViewElementId);
  DECLARE_ELEMENT_IDENTIFIER_VALUE(kOfferNotificationChipElementId);
  DECLARE_ELEMENT_IDENTIFIER_VALUE(kOmniboxElementId);
+--- a/chrome/browser/ui/browser_tab_strip_model_delegate.cc
++++ b/chrome/browser/ui/browser_tab_strip_model_delegate.cc
+@@ -467,17 +467,14 @@ void BrowserTabStripModelDelegate::CloseTab(
+     }
+   }
+ 
+-  if (model->count() == 1 && IsNormalWindow() &&
+-      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
+-          "close-window-with-last-tab") == "never") {
+-    AddTabAt(GURL(), -1, true, std::nullopt, false);
+-  }
+-
+   auto [cb1, cb2] = base::SplitOnceCallback(std::move(on_approved));
+ 
+   // Only consider pausing the close operation if this is the last remaining
+   // tab (since otherwise closing it won't close the browser window).
+-  if (model->count() <= 1) {
++  if (model->count() <= 1 &&
++      (!IsNormalWindow() ||
++       base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
++           "close-window-with-last-tab") == "always")) {
+     // Closing this tab will close the current window. See if the browser wants
+     // to prompt the user before the browser is allowed to close.
+     const UnloadController::WarnBeforeClosingResult result =
 --- a/chrome/browser/ui/color/chrome_color_mixer.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixer.cc
 @@ -793,7 +793,8 @@ void AddChromeColorMixer(ui::ColorProvider* provider,
@@ -1869,6 +3131,24 @@ new file mode 100644
    WindowFrameUtil& operator=(const WindowFrameUtil&) = delete;
 --- a/chrome/browser/ui/layout_constants.cc
 +++ b/chrome/browser/ui/layout_constants.cc
+@@ -54,7 +54,7 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kLocationBarChildInternalSpacing:
+       return touch_ui ? 10 : 4;
+     case LayoutConstant::kLocationBarChildCornerRadius:
+-      return 12;
++      return 0;
+     case LayoutConstant::kLocationBarChipIconSize:
+       return 16;
+     case LayoutConstant::kLocationBarChipPadding:
+@@ -62,7 +62,7 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kLocationBarElementPadding:
+       return touch_ui ? 3 : 2;
+     case LayoutConstant::kLocationBarPageInfoIconVerticalPadding:
+-      return touch_ui ? 3 : 5;
++      return touch_ui ? 3 : 2;
+     case LayoutConstant::kLocationBarPageInfoIconLabelExtraTrailingPadding:
+       return 4;
+     case LayoutConstant::kLocationBarPageInfoIconDangerousLeadingPadding:
 @@ -88,7 +88,7 @@ int GetLayoutConstant(LayoutConstant constant) {
      case LayoutConstant::kLocationBarTrailingDecorationInnerPadding:
        return touch_ui ? 3 : 8;
@@ -1965,6 +3245,72 @@ new file mode 100644
  
  // If enabled, the Omnibox Popup will enable a different UI state when on a
  // webpage.
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -1435,6 +1435,7 @@ void TabStripModel::CloseWebContents(content::WebContents* contents,
+ 
+   CHECK(contents);
+   CHECK_NE(GetIndexOfWebContents(contents), kNoTab);
++  MaybeAddTabBeforeClosing({contents});
+   CloseTabs({contents}, close_types);
+ }
+ 
+@@ -3763,6 +3764,27 @@ TabStripModel::GetGroupsDestroyedFromRemovingTabs(
+   return destroyed_groups;
+ }
+ 
++void TabStripModel::MaybeAddTabBeforeClosing(
++    base::span<content::WebContents* const> items) {
++  if (items.empty() || closing_all_ ||
++      static_cast<int>(items.size()) != count() ||
++      browser_shutdown::HasShutdownStarted() ||
++      !delegate()->IsNormalWindow() ||
++      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
++          "close-window-with-last-tab") == "always") {
++    return;
++  }
++  for (content::WebContents* contents : items) {
++    // A page that asks before it closes comes back here after the answer. If
++    // the user decides to stay, there must be no extra tab.
++    if (!IsTabClosable(GetTabForWebContents(contents)) ||
++        ShouldRunUnloadListenerBeforeClosing(contents)) {
++      return;
++    }
++  }
++  delegate()->AddTabAt(GURL(), -1, true);
++}
++
+ void TabStripModel::ExecuteCloseTabs(
+     base::RepeatingCallback<std::vector<tabs::TabHandle>()> get_tabs_to_close,
+     uint32_t close_types) {
+@@ -3778,13 +3800,7 @@ void TabStripModel::ExecuteCloseTabs(
+       web_contents_to_close.push_back(t->GetContents());
+     }
+   }
+-  if (base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
+-          "close-window-with-last-tab") == "never" &&
+-      !tabs_to_close.empty() && !closing_all_ &&
+-      static_cast<int>(tabs_to_close.size()) == count() &&
+-      delegate()->IsNormalWindow()) {
+-    delegate()->AddTabAt(GURL(), -1, true);
+-  }
++  MaybeAddTabBeforeClosing(web_contents_to_close);
+   ReentrancyCheck reentrancy_check(&reentrancy_guard_);
+ 
+   CreateHistoricalSplitIfClosing(tabs_to_close, close_types);
+--- a/chrome/browser/ui/tabs/tab_strip_model.h
++++ b/chrome/browser/ui/tabs/tab_strip_model.h
+@@ -1200,6 +1200,10 @@ class TabStripModel {
+                       int add_types,
+                       std::optional<tab_groups::TabGroupId> group);
+ 
++  // Adds a new tab if `items` are all the tabs of a normal window, so that the
++  // window stays open. Must be called before the reentrancy guard is taken.
++  void MaybeAddTabBeforeClosing(base::span<content::WebContents* const> items);
++
+   // Closes the WebContentses at the specified indices. This causes the
+   // WebContentses to be destroyed, but it may not happen immediately. If
+   // the page in question has an unload event the WebContents will not be
 --- a/chrome/browser/ui/tabs/tab_style.cc
 +++ b/chrome/browser/ui/tabs/tab_style.cc
 @@ -24,8 +24,9 @@ constexpr int kSeparatorHorizontalMargin = 0;
@@ -2082,7 +3428,7 @@ new file mode 100644
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/ui/views/extensions/amigo_extension_popup.cc
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,73 @@
 +// Copyright 2026 The ungoogled-chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -2093,6 +3439,7 @@ new file mode 100644
 +#include <string>
 +#include <utility>
 +
++#include "base/command_line.h"
 +#include "base/functional/callback_helpers.h"
 +#include "chrome/browser/extensions/extension_view_host.h"
 +#include "chrome/browser/extensions/extension_view_host_factory.h"
@@ -2124,12 +3471,15 @@ new file mode 100644
 +}  // namespace
 +
 +bool IsPultAvailable(BrowserWindowInterface* browser) {
-+  return !!GetPultExtension(browser->GetProfile());
++  return !base::CommandLine::ForCurrentProcess()->HasSwitch(
++             kDisablePultSwitch) &&
++         GetPultExtension(browser->GetProfile());
 +}
 +
 +bool ShowPultPopup(BrowserWindowInterface* browser,
 +                   views::View* anchor,
-+                   std::string_view path) {
++                   std::string_view path,
++                   bool with_arrow) {
 +  const extensions::Extension* const extension =
 +      GetPultExtension(browser->GetProfile());
 +  if (!extension) {
@@ -2145,7 +3495,9 @@ new file mode 100644
 +  }
 +  ExtensionPopup::ShowPopup(
 +      browser, std::move(host), views::BubbleAnchor(anchor),
-+      views::BubbleBorder::TOP_LEFT, PopupShowAction::kShow, base::DoNothing());
++      with_arrow ? views::BubbleBorder::TOP_RIGHT
++                 : views::BubbleBorder::TOP_LEFT,
++      PopupShowAction::kShow, base::DoNothing());
 +  return true;
 +}
 +
@@ -2153,7 +3505,7 @@ new file mode 100644
 new file mode 100644
 --- /dev/null
 +++ b/chrome/browser/ui/views/extensions/amigo_extension_popup.h
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,36 @@
 +// Copyright 2026 The ungoogled-chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -2175,16 +3527,43 @@ new file mode 100644
 +// profile of `browser`. It can be disabled in chrome://flags.
 +bool IsPultAvailable(BrowserWindowInterface* browser);
 +
++// The list of open and recently closed tabs.
++inline constexpr char kTabManagerPath[] = "tabs/popup.html";
++
 +// Shows the page `path` of the built-in "Pult" extension as a popup below
 +// `anchor`. Returns false if the extension is not available, e.g. because it
-+// was disabled in chrome://flags or this is an incognito window.
++// this is an incognito window. If "Pult" was disabled in chrome://flags, only
++// kTabManagerPath is available.
 +bool ShowPultPopup(BrowserWindowInterface* browser,
 +                   views::View* anchor,
-+                   std::string_view path);
++                   std::string_view path,
++                   bool with_arrow = false);
 +
 +}  // namespace amigo
 +
 +#endif  // CHROME_BROWSER_UI_VIEWS_EXTENSIONS_AMIGO_EXTENSION_POPUP_H_
+--- a/chrome/browser/ui/views/extensions/extension_popup.cc
++++ b/chrome/browser/ui/views/extensions/extension_popup.cc
+@@ -17,6 +17,8 @@
+ #include "components/web_modal/web_modal_utils.h"
+ #include "content/public/browser/browser_context.h"
+ #include "content/public/browser/web_contents.h"
++#include "extensions/common/amigo_extension_ids.h"
++#include "extensions/common/extension.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/base/mojom/dialog_button.mojom.h"
+ #include "ui/gfx/geometry/insets.h"
+@@ -66,6 +68,10 @@ void ExtensionPopup::ShowPopup(
+   auto* popup = new ExtensionPopup(browser, std::move(host), anchor, arrow,
+                                    show_action, std::move(callback));
+   views::BubbleDialogDelegateView::CreateBubble(popup);
++  if (arrow == views::BubbleBorder::TOP_RIGHT && popup->host_->extension() &&
++      amigo::IsBuiltInExtension(popup->host_->extension()->id())) {
++    popup->GetBubbleFrameView()->SetDisplayVisibleArrow(true);
++  }
+ 
+   // Check that the preferred adjustment is set to mirror to match
+   // the assumption in the logic to calculate max bounds.
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -491,6 +491,7 @@ source_set("horizontal_tab_strip_region_view") {
@@ -2197,18 +3576,20 @@ new file mode 100644
      "//chrome/browser/ui:browser_actions",
 --- a/chrome/browser/ui/views/frame/browser_frame_view_win.cc
 +++ b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
-@@ -421,8 +421,9 @@ gfx::RoundedCornersF BrowserFrameViewWin::GetWindowRoundedCorners() const {
-   const auto* const widget = GetWidget();
-   if (widget && !widget->IsMaximized() && !widget->IsFullscreen() &&
-       !IsWindowArranged(views::HWNDForWidget(widget))) {
+@@ -418,12 +418,7 @@ void BrowserFrameViewWin::OnThemeChanged() {
+ }
+ 
+ gfx::RoundedCornersF BrowserFrameViewWin::GetWindowRoundedCorners() const {
+-  const auto* const widget = GetWidget();
+-  if (widget && !widget->IsMaximized() && !widget->IsFullscreen() &&
+-      !IsWindowArranged(views::HWNDForWidget(widget))) {
 -    return gfx::RoundedCornersF(
 -        GetLayoutConstant(LayoutConstant::kToolbarCornerRadius));
-+    // The radius that Windows 11 uses for windows.
-+    constexpr int kWindowCornerRadius = 8;
-+    return gfx::RoundedCornersF(kWindowCornerRadius);
-   }
+-  }
++  // See HWNDMessageHandler::OnCreate().
    return gfx::RoundedCornersF();
  }
+ 
 --- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
 @@ -26,6 +26,9 @@
@@ -2233,7 +3614,7 @@ new file mode 100644
 +          base::BindRepeating(&HorizontalTabStripRegionViewOld::ShowTabManager,
 +                              base::Unretained(this)),
 +          kAmigoClosedTabsIcon, Edge::kNone, Edge::kNone, browser);
-+      tab_manager_button->SetPaintSeparators(false);
++      tab_manager_button->SetStyle(NewTabButton::Style::kSquare);
 +      tab_manager_button->SetButtonWidth(kTabManagerButtonWidth);
 +      tab_manager_button->set_context_menu_controller(nullptr);
 +      tab_manager_button->SetProperty(views::kElementIdentifierKey,
@@ -2241,8 +3622,8 @@ new file mode 100644
 +      tab_manager_button_ = AddChildView(std::move(tab_manager_button));
 +      const std::u16string name =
 +          base::i18n::GetConfiguredLocale().starts_with("ru")
-+              ? u"Открытые и недавно закрытые вкладки"
-+              : u"Open and recently closed tabs";
++              ? u"Менеджер вкладок"
++              : u"Tab manager";
 +      tab_manager_button_->SetTooltipText(name);
 +      tab_manager_button_->GetViewAccessibility().SetName(name);
 +    }
@@ -2294,14 +3675,15 @@ new file mode 100644
    }
  }
  
-@@ -580,6 +621,14 @@ bool HorizontalTabStripRegionViewOld::HasLeadingButtons() const {
+@@ -580,6 +621,15 @@ bool HorizontalTabStripRegionViewOld::HasLeadingButtons() const {
    return false;
  }
  
 +void HorizontalTabStripRegionViewOld::ShowTabManager() {
 +  BrowserWindowInterface* const browser = browser_view_->browser();
-+  if (!amigo::ShowPultPopup(browser, tab_manager_button_, "hub/hub.html#tabs")) {
-+    // The extension is disabled or not available in this profile.
++  if (!amigo::ShowPultPopup(browser, tab_manager_button_, amigo::kTabManagerPath,
++                            /*with_arrow=*/true)) {
++    // The extension is not available in this window.
 +    chrome::ExecuteCommand(browser, IDC_TAB_SEARCH);
 +  }
 +}
@@ -2309,7 +3691,7 @@ new file mode 100644
  void HorizontalTabStripRegionViewOld::UpdateButtonBorders() {
    const int extra_vertical_space =
        GetLayoutConstant(LayoutConstant::kTabStripHeight) -
-@@ -612,6 +661,9 @@ void HorizontalTabStripRegionViewOld::UpdateButtonBorders() {
+@@ -612,6 +662,9 @@ void HorizontalTabStripRegionViewOld::UpdateButtonBorders() {
    if (new_tab_button_) {
      UpdateBorderInsetsIfNeeded(new_tab_button_, border_insets);
    }
@@ -2319,7 +3701,7 @@ new file mode 100644
  }
  
  void HorizontalTabStripRegionViewOld::UpdateTabStripMargin() {
-@@ -641,6 +693,14 @@ void HorizontalTabStripRegionViewOld::UpdateTabStripMargin() {
+@@ -641,6 +694,14 @@ void HorizontalTabStripRegionViewOld::UpdateTabStripMargin() {
      tab_strip_right_margin =
          button_to_paint_to_layer->GetPreferredSize().width() +
          GetLayoutConstant(LayoutConstant::kTabStripPadding);
@@ -2999,6 +4381,17 @@ new file mode 100644
 +};
 +
 +#endif  // CHROME_BROWSER_UI_VIEWS_LOCATION_BAR_AMIGO_SHARE_PANEL_H_
+--- a/chrome/browser/ui/views/location_bar/icon_label_bubble_view.cc
++++ b/chrome/browser/ui/views/location_bar/icon_label_bubble_view.cc
+@@ -602,7 +602,7 @@ gfx::RoundedCornersF IconLabelBubbleView::GetCornerRadii() const {
+   if (radii_.has_value()) {
+     return radii_.value();
+   }
+-  return gfx::RoundedCornersF(GetPreferredSize().height() / 2);
++  return gfx::RoundedCornersF();
+ }
+ 
+ void IconLabelBubbleView::SetCornerRadii(const gfx::RoundedCornersF& radii) {
 --- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
 +++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
 @@ -61,6 +61,7 @@
@@ -3187,6 +4580,21 @@ new file mode 100644
  }
  
  // static
+--- a/chrome/browser/ui/views/page_action/page_action_view.cc
++++ b/chrome/browser/ui/views/page_action/page_action_view.cc
+@@ -787,12 +787,6 @@ bool PageActionView::PaintedOnSolidBackground() const {
+ }
+ 
+ gfx::RoundedCornersF PageActionView::GetCornerRadii() const {
+-  if (features::IsPageActionsElevatedToolbarEnabled()) {
+-    const float current_height =
+-        height() > 0 ? static_cast<float>(height())
+-                     : static_cast<float>(GetPreferredSize().height());
+-    return gfx::RoundedCornersF(current_height / 2.0f);
+-  }
+   return IconLabelBubbleView::GetCornerRadii();
+ }
+ 
 --- a/chrome/browser/ui/views/tabs/amigo_tab_painter.cc
 +++ b/chrome/browser/ui/views/tabs/amigo_tab_painter.cc
 @@ -39,7 +39,7 @@ constexpr float kDarkSeparatorAlpha = 0.3f;
@@ -3198,18 +4606,128 @@ new file mode 100644
  
  struct Stop {
    float position;
+@@ -182,6 +182,16 @@ void PaintHover(gfx::Canvas* canvas,
+            pressed ? opacity : opacity * kHoverStripAlpha);
+ }
+ 
++void PaintButtonHighlight(gfx::Canvas* canvas,
++                          const gfx::RectF& rect,
++                          bool dark,
++                          bool pressed) {
++  constexpr float kAlpha = 0.061f;
++  constexpr float kDarkAlpha = 0.1f;
++  FillRect(canvas, rect, dark ? SK_ColorWHITE : SK_ColorBLACK,
++           (dark ? kDarkAlpha : kAlpha) * (pressed ? 2 : 1));
++}
++
+ void PaintSeparator(gfx::Canvas* canvas,
+                     const gfx::RectF& rect,
+                     bool dark,
+--- a/chrome/browser/ui/views/tabs/amigo_tab_painter.h
++++ b/chrome/browser/ui/views/tabs/amigo_tab_painter.h
+@@ -68,6 +68,12 @@ void PaintHover(gfx::Canvas* canvas,
+                 bool pressed,
+                 float opacity);
+ 
++// Paints the square highlight of the other buttons in the tab strip.
++void PaintButtonHighlight(gfx::Canvas* canvas,
++                          const gfx::RectF& rect,
++                          bool dark,
++                          bool pressed);
++
+ // Paints a separator that fades out towards both of its ends.
+ void PaintSeparator(gfx::Canvas* canvas,
+                     const gfx::RectF& rect,
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
-@@ -612,7 +612,8 @@ float HorizontalTabStyleViews::GetSeparatorOpacity(bool for_layout,
-     // is a combo button with a non-transparent background in place of the new
-     // tab button, we should not show the trailing separator.
-     if (!adjacent_tab) {
--      return leading ? 0.0f : shown_separator_opacity;
-+      // The new tab button paints the separator after the last tab.
-+      return 0.0f;
-     }
-   }
+@@ -64,6 +64,23 @@ HorizontalTabStyleViews::GetSeparatorOpacitiesForTesting() const {  // IN-TEST
+   return GetSeparatorOpacities(/*for_layout=*/false);
+ }
  
++// The painted tabs also cover the separators at both sides, so that adjacent
++// tabs touch each other and share the line between them. These functions return
++// the painted edges in pixels.
++float HorizontalTabStyleViews::GetPaintedLeft(float scale) const {
++  return std::round((delegate_->GetView()->bounds().x() +
++                     tab_style()->GetBottomExtensionWidth()) *
++                    scale) -
++         std::max(1.0f, std::round(scale));
++}
++
++float HorizontalTabStyleViews::GetPaintedRight(float scale) const {
++  return std::round((delegate_->GetView()->bounds().right() -
++                     tab_style()->GetBottomExtensionWidth() +
++                     tab_style()->GetSeparatorSize().width()) *
++                    scale);
++}
++
+ SkPath HorizontalTabStyleViews::GetPath(TabStyle::PathType path_type,
+                                         float scale,
+                                         const TabPathFlags& flags) const {
+@@ -156,6 +173,15 @@ SkPath HorizontalTabStyleViews::GetPath(TabStyle::PathType path_type,
+       }
+     }
+ 
++    if (path_type == TabStyle::PathType::kHighlight) {
++      if (!delegate_->IsRightSplitTab()) {
++        left = GetPaintedLeft(scale);
++      }
++      if (!delegate_->IsLeftSplitTab()) {
++        right = std::max(left, GetPaintedRight(scale));
++      }
++    }
++
+     if (delegate_->IsSplit()) {
+       if (delegate_->IsLeftSplitTab()) {
+         top_right_corner_radius = 0;
+@@ -203,6 +229,10 @@ SkPath HorizontalTabStyleViews::GetPath(TabStyle::PathType path_type,
+                   GetLayoutConstant(LayoutConstant::kTabStripPadding) * scale;
+   float tab_left = left + extension;
+   float tab_right = right - extension;
++  if (path_type == TabStyle::PathType::kActiveTab) {
++    tab_left = GetPaintedLeft(scale);
++    tab_right = GetPaintedRight(scale);
++  }
+ 
+   // Overlap the toolbar below us so that gaps don't occur when rendering at
+   // non-integral display scale factors.
+@@ -813,12 +843,18 @@ void HorizontalTabStyleViews::PaintTabBackgroundFill(
+   if (selection_state == TabStyle::TabSelectionState::kActive) {
+     // `fill_path` also covers the areas under the neighboring tabs and the
+     // toolbar, which must not be decorated.
+-    const float extension = tab_style()->GetBottomExtensionWidth() * scale;
+-    gfx::RectF tab_rect = gfx::SkRectToRectF(fill_path.getBounds());
+-    tab_rect.Inset(gfx::InsetsF::TLBR(
+-        0, delegate_->IsRightSplitTab() ? 0 : extension,
+-        GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap) * scale,
+-        delegate_->IsLeftSplitTab() ? 0 : extension));
++    const gfx::RectF path_bounds = gfx::SkRectToRectF(fill_path.getBounds());
++    const float origin = delegate_->GetView()->x() * scale;
++    const float left = delegate_->IsRightSplitTab()
++                           ? path_bounds.x()
++                           : GetPaintedLeft(scale) - origin;
++    const float right = delegate_->IsLeftSplitTab()
++                            ? path_bounds.right()
++                            : GetPaintedRight(scale) - origin;
++    const gfx::RectF tab_rect(
++        left, path_bounds.y(), std::max(0.0f, right - left),
++        path_bounds.height() -
++            GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap) * scale);
+     amigo::PaintActiveTab(
+         canvas, tab_rect, scale, delegate_->GetFaviconAccent(),
+         color_utils::IsDark(
+--- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.h
++++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.h
+@@ -77,6 +77,9 @@ class HorizontalTabStyleViews : public TabStyleViews {
+   // GetSeparatorOpacities().
+   float GetSeparatorOpacity(bool for_layout, bool leading) const;
+ 
++  float GetPaintedLeft(float scale) const;
++  float GetPaintedRight(float scale) const;
++
+   // Helper that returns an interpolated opacity if the tab or its neighbor
+   // `other_tab` is mid-hover-animation. Used in almost all cases when a
+   // separator is shown, since hovering is independent of tab state.
 --- a/chrome/browser/ui/views/tabs/new_tab_button.cc
 +++ b/chrome/browser/ui/views/tabs/new_tab_button.cc
 @@ -15,6 +15,7 @@
@@ -3220,18 +4738,48 @@ new file mode 100644
  #include "ui/gfx/canvas.h"
  #include "ui/gfx/geometry/insets.h"
  #include "ui/gfx/geometry/rect.h"
-@@ -45,35 +46,56 @@ NewTabButton::NewTabButton(PressedCallback callback,
+@@ -25,6 +26,13 @@
+ #include "ui/views/controls/menu/menu_runner.h"
+ #include "ui/views/view_class_properties.h"
+ 
++namespace {
++
++// The size of the highlight of a button with Style::kSquare.
++constexpr int kSquareSize = 24;
++
++}  // namespace
++
+ NewTabButton::NewTabButton(PressedCallback callback,
+                            const gfx::VectorIcon& icon,
+                            Edge fixed_flat_edge,
+@@ -45,35 +53,93 @@ NewTabButton::NewTabButton(PressedCallback callback,
  
  NewTabButton::~NewTabButton() = default;
  
-+void NewTabButton::SetPaintSeparators(bool paint_separators) {
-+  paint_separators_ = paint_separators;
++void NewTabButton::SetStyle(Style style) {
++  style_ = style;
 +  SchedulePaint();
 +}
 +
 +void NewTabButton::SetButtonWidth(int width) {
 +  button_width_ = width;
 +  PreferredSizeChanged();
++}
++
++gfx::Rect NewTabButton::GetAnchorBoundsInScreen() const {
++  if (style_ != Style::kSquare) {
++    return TabStripControlButton::GetAnchorBoundsInScreen();
++  }
++  // The popup points at the highlight, not at the edge of the tab strip.
++  gfx::Rect bounds = GetLocalBounds();
++  bounds.Inset(gfx::Insets::TLBR(
++      GetLayoutConstant(LayoutConstant::kTabStripPadding), 0,
++      GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap), 0));
++  bounds.ClampToCenteredSize(gfx::Size(kSquareSize, kSquareSize));
++  constexpr int kArrowGap = 4;
++  bounds.set_height(bounds.height() - kArrowGap);
++  views::View::ConvertRectToScreen(this, &bounds);
++  return bounds;
 +}
 +
  int NewTabButton::GetCornerRadius() const {
@@ -3252,7 +4800,7 @@ new file mode 100644
    const bool pressed = GetState() == STATE_PRESSED;
 -  if (!pressed && GetState() != STATE_HOVERED) {
 +  const bool highlighted = pressed || GetState() == STATE_HOVERED;
-+  if (!highlighted && !paint_separators_) {
++  if (!highlighted && style_ == Style::kSquare) {
      return;
    }
 +  const bool dark = amigo::IsDarkFrame(GetColorProvider());
@@ -3268,24 +4816,45 @@ new file mode 100644
 -                    amigo::IsDarkFrame(GetColorProvider()), pressed,
 -                    /*opacity=*/1.0f);
 +  const gfx::RectF rect(gfx::ScaleToEnclosedRect(bounds, scale));
++
++  if (style_ == Style::kSquare) {
++    const float size = std::round(kSquareSize * scale);
++    amigo::PaintButtonHighlight(
++        canvas,
++        gfx::RectF(std::round(rect.CenterPoint().x() - size / 2),
++                   std::round(rect.CenterPoint().y() - size / 2), size, size),
++        dark, pressed);
++    return;
++  }
++
++  const gfx::SizeF separator =
++      gfx::ScaleSize(gfx::SizeF(TabStyle::Get()->GetSeparatorSize()), scale);
++  const float separator_width = std::max(1.0f, std::round(separator.width()));
 +  if (highlighted) {
++    // The last tab paints a separator below the left edge of this button.
++    const views::Widget* const widget = GetWidget();
++    cc::PaintFlags flags;
++    flags.setColor(GetColorProvider()->GetColor(
++        !widget || widget->ShouldPaintAsActive()
++            ? kColorTabBackgroundInactiveFrameActive
++            : kColorTabBackgroundInactiveFrameInactive));
++    canvas->DrawRect(
++        gfx::RectF(rect.x(), rect.y(), separator_width, rect.height()), flags);
 +    amigo::PaintHover(canvas, rect, scale, /*accent=*/std::nullopt, dark,
 +                      pressed, /*opacity=*/1.0f);
 +    return;
 +  }
-+  const gfx::SizeF separator =
-+      gfx::ScaleSize(gfx::SizeF(TabStyle::Get()->GetSeparatorSize()), scale);
-+  const float y = std::round(rect.y() + (rect.height() - separator.height()) / 2);
-+  const float width = std::max(1.0f, std::round(separator.width()));
-+  for (const float x : {rect.x(), rect.right() - width}) {
-+    amigo::PaintSeparator(canvas,
-+                          gfx::RectF(x, y, width, std::round(separator.height())),
-+                          dark, /*opacity=*/1.0f);
-+  }
++  const float height = std::round(separator.height());
++  amigo::PaintSeparator(
++      canvas,
++      gfx::RectF(rect.right() - separator_width,
++                 std::round(rect.y() + (rect.height() - separator.height()) / 2),
++                 separator_width, height),
++      dark, /*opacity=*/1.0f);
  }
  
  void NewTabButton::UpdateBackground() {
-@@ -98,3 +120,6 @@ void NewTabButton::ShowContextMenuForViewImpl(
+@@ -98,3 +164,6 @@ void NewTabButton::ShowContextMenuForViewImpl(
          views::MenuAnchorPosition::kTopLeft, source_type);
    }
  }
@@ -3311,22 +4880,32 @@ new file mode 100644
   public:
    NewTabButton(PressedCallback callback,
                 const gfx::VectorIcon& icon,
-@@ -31,6 +34,10 @@ class NewTabButton : public TabStripControlButton,
+@@ -31,6 +34,20 @@ class NewTabButton : public TabStripControlButton,
                 Edge animated_flat_edge = Edge::kNone,
                 BrowserWindowInterface* browser = nullptr);
  
-+  // Separators are painted at both edges by default.
-+  void SetPaintSeparators(bool paint_separators);
++  enum class Style {
++    // Looks like a tab when highlighted, otherwise has a separator at the
++    // trailing edge.
++    kTab,
++    // Has a small square highlight.
++    kSquare,
++  };
++
++  void SetStyle(Style style);
 +  void SetButtonWidth(int width);
++
++  // TabStripControlButton:
++  gfx::Rect GetAnchorBoundsInScreen() const override;
 +
    NewTabButton(const NewTabButton&) = delete;
    NewTabButton& operator=(const NewTabButton&) = delete;
    ~NewTabButton() override;
-@@ -55,6 +62,8 @@ class NewTabButton : public TabStripControlButton,
+@@ -55,6 +72,8 @@ class NewTabButton : public TabStripControlButton,
    std::unique_ptr<NewTabButtonMenuModel> context_menu_model_;
    std::unique_ptr<views::MenuRunner> context_menu_runner_;
    raw_ptr<BrowserWindowInterface> browser_;
-+  bool paint_separators_ = true;
++  Style style_ = Style::kTab;
 +  int button_width_ = 46;
  };
  
@@ -3530,9 +5109,26 @@ new file mode 100644
    // If there is enough space, increased the size of the discard ring beyond the
    // default favicon size, by this amount.
    static constexpr int kIncreasedDiscardIndicatorRadiusDp = 2;
+--- a/chrome/browser/ui/views/tabs/tab_container.cc
++++ b/chrome/browser/ui/views/tabs/tab_container.cc
+@@ -235,6 +235,14 @@ void TabContainer::RemoveTab(int model_index, bool was_active) {
+     OnTabCloseAnimationCompleted(tab);
+   } else {
+     StartRemoveTabAnimation(tab, model_index);
++    // The last tab was closed and a new one has just been added in its place.
++    // It must appear at once, not grow from nothing.
++    if (GetTabCount() == 1 && IsAnimating() &&
++        GetTabAtModelIndex(0)->width() <
++            tabs_view_model_.ideal_bounds(0).width() / 2) {
++      ExitTabClosingMode();
++      CompleteAnimationAndLayout();
++    }
+   }
+ 
+   UpdateAccessibleTabIndices();
 --- a/chrome/browser/ui/views/toolbar/app_menu.cc
 +++ b/chrome/browser/ui/views/toolbar/app_menu.cc
-@@ -1553,7 +1553,7 @@ void AppMenu::PopulateMenu(MenuItemView* parent, MenuModel* model) {
+@@ -1553,10 +1553,11 @@ void AppMenu::PopulateMenu(MenuItemView* parent, MenuModel* model) {
      // Helper method that adds a background to a menu item.
      auto add_menu_row_background = [item](int vertical_margin,
                                            ui::ColorId background_color_id) {
@@ -3540,7 +5136,12 @@ new file mode 100644
 +      constexpr int kBackgroundCornerRadius = 0;
        item->set_vertical_margin(vertical_margin);
        item->SetMenuItemBackground(MenuItemView::MenuItemBackground(
-           background_color_id, kBackgroundCornerRadius));
+-          background_color_id, kBackgroundCornerRadius));
++          background_color_id, kBackgroundCornerRadius, kBackgroundCornerRadius,
++          /*horizontal_margin=*/0));
+       item->SetSelectedColorId(ui::kColorAppMenuRowBackgroundHovered);
+     };
+ 
 --- a/chrome/browser/ui/views/toolbar/toolbar_button.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_button.cc
 @@ -165,8 +165,8 @@ void ToolbarButton::ClearHighlight() {
@@ -3554,9 +5155,75 @@ new file mode 100644
  }
  
  float ToolbarButton::GetCornerRadiusFor(ToolbarButton::Edge edge) const {
+--- a/chrome/browser/ui/views/toolbar/toolbar_icon_container_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_icon_container_view.cc
+@@ -13,7 +13,6 @@
+ #include "chrome/browser/themes/theme_properties.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/layout_constants.h"
+-#include "chrome/browser/ui/views/chrome_layout_provider.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_button.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.h"
+ #include "extensions/common/extension_features.h"
+@@ -44,8 +43,6 @@ void ToolbarIconContainerView::RoundRectBorder::OnPaintLayer(
+   ui::PaintRecorder paint_recorder(context, layer_.size());
+   gfx::Canvas* canvas = paint_recorder.canvas();
+ 
+-  const int radius = ChromeLayoutProvider::Get()->GetCornerRadiusMetric(
+-      views::Emphasis::kMaximum, layer_.size());
+   cc::PaintFlags flags;
+   flags.setAntiAlias(true);
+   flags.setStyle(cc::PaintFlags::kStroke_Style);
+@@ -54,7 +51,7 @@ void ToolbarIconContainerView::RoundRectBorder::OnPaintLayer(
+       parent_->GetColorProvider()->GetColor(kColorToolbarIconContainerBorder));
+   gfx::RectF rect(gfx::SizeF(layer_.size()));
+   rect.Inset(0.5f);  // Pixel edges -> pixel centers.
+-  canvas->DrawRoundRect(rect, radius, flags);
++  canvas->DrawRect(rect, flags);
+ }
+ 
+ void ToolbarIconContainerView::RoundRectBorder::OnDeviceScaleFactorChanged(
+--- a/chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.cc
+@@ -9,11 +9,9 @@
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/color/chrome_color_provider_utils.h"
+ #include "chrome/browser/ui/layout_constants.h"
+-#include "chrome/browser/ui/views/chrome_layout_provider.h"
+ #include "components/user_education/common/user_education_class_properties.h"
+ #include "third_party/skia/include/core/SkColor.h"
+ #include "third_party/skia/include/core/SkPath.h"
+-#include "third_party/skia/include/core/SkRRect.h"
+ #include "ui/base/ui_base_features.h"
+ #include "ui/color/color_provider.h"
+ #include "ui/gfx/color_palette.h"
+@@ -40,11 +38,7 @@ class ToolbarButtonHighlightPathGenerator
+     gfx::Rect rect(view->size());
+     rect.Inset(GetToolbarInkDropInsets(view));
+ 
+-    const int radii = ChromeLayoutProvider::Get()->GetCornerRadiusMetric(
+-        views::Emphasis::kMaximum, rect.size());
+-
+-    return SkPath::RRect(
+-        SkRRect::MakeRectXY(gfx::RectToSkRect(rect), radii, radii));
++    return SkPath::Rect(gfx::RectToSkRect(rect));
+   }
+ };
+ 
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -699,6 +699,15 @@ void ToolbarView::Init() {
+@@ -606,7 +606,9 @@ void ToolbarView::Init() {
+                                   GetSwitchValueASCII("show-avatar-button");
+     if (sab_value == "always")
+       show_avatar_toolbar_button = true;
+-    else if (sab_value == "incognito-and-guest")
++    else if (sab_value.empty() || sab_value == "incognito-and-guest")
++      // The profiles are in the app menu. In special windows the button also
++      // shows their kind.
+       show_avatar_toolbar_button = browser_->GetProfile()->IsIncognitoProfile() ||
+                                    browser_->GetProfile()->IsGuestSession();
+     else if (sab_value == "never")
+@@ -699,6 +701,15 @@ void ToolbarView::Init() {
      }
    }
  
@@ -3572,7 +5239,7 @@ new file mode 100644
    if (auto* glic_split_button_controller =
            glic::GlicSplitButtonController::From(browser_)) {
      glic_split_button_controller_ = glic_split_button_controller->GetWeakPtr();
-@@ -1408,6 +1417,12 @@ void ToolbarView::EnabledStateChangedForCommand(int id, bool enabled) {
+@@ -1408,6 +1419,12 @@ void ToolbarView::EnabledStateChangedForCommand(int id, bool enabled) {
        kButtons, [id](views::Button* b) { return b && b->tag() == id; });
    if (it != kButtons.end()) {
      (*it)->SetEnabled(enabled);
@@ -3585,7 +5252,7 @@ new file mode 100644
    }
  }
  
-@@ -1490,7 +1505,75 @@ gfx::Size ToolbarView::GetMinimumSize() const {
+@@ -1490,7 +1507,75 @@ gfx::Size ToolbarView::GetMinimumSize() const {
    return size;
  }
  
@@ -3661,7 +5328,7 @@ new file mode 100644
    // If we have not been initialized yet just do nothing.
    if (!initialized_) {
      return;
-@@ -1744,11 +1827,6 @@ void ToolbarView::LayoutCommon() {
+@@ -1744,11 +1829,6 @@ void ToolbarView::LayoutCommon() {
      SetRefreshMargins(avatar_, avatar_->IsLabelPresentAndVisible());
    }
  
@@ -3673,7 +5340,7 @@ new file mode 100644
    const bool is_rtl = base::i18n::IsRTL();
  
    // Zero out leading or trailing interior margins for WebUI toolbar so that
-@@ -1775,18 +1853,8 @@ void ToolbarView::LayoutCommon() {
+@@ -1775,18 +1855,8 @@ void ToolbarView::LayoutCommon() {
    }
    layout_manager_->SetInteriorMargin(interior_margin);
  
@@ -3694,7 +5361,7 @@ new file mode 100644
  
    if (features::IsWebUIBackForwardButtonEnabled()) {
      if (toolbar_webview_) {
-@@ -1804,11 +1872,11 @@ void ToolbarView::LayoutCommon() {
+@@ -1804,11 +1874,11 @@ void ToolbarView::LayoutCommon() {
      }
    }
  
@@ -3708,7 +5375,7 @@ new file mode 100644
    }
    // Cast button visibility is controlled externally.
  }
-@@ -2093,7 +2161,7 @@ void ToolbarView::SetForwardButtonVisibility(bool visible) {
+@@ -2093,7 +2163,7 @@ void ToolbarView::SetForwardButtonVisibility(bool visible) {
    if (features::IsWebUIBackForwardButtonEnabled()) {
      toolbar_webview_->SetForwardVisible(visible);
    } else {
@@ -3727,9 +5394,32 @@ new file mode 100644
    void OnThemeChanged() override;
    bool AcceleratorPressed(const ui::Accelerator& acc) override;
    void ChildPreferredSizeChanged(views::View* child) override;
+--- a/chrome/browser/ungoogled_flag_choices.h
++++ b/chrome/browser/ungoogled_flag_choices.h
+@@ -57,9 +57,9 @@ const FeatureEntry::Choice kOmniboxAutocompleteFiltering[] = {
+ };
+ const FeatureEntry::Choice kCloseWindowWithLastTab[] = {
+     {flags_ui::kGenericExperimentChoiceDefault, "", ""},
+-    {"Never",
++    {"Always",
+      "close-window-with-last-tab",
+-     "never"},
++     "always"},
+ };
+ const FeatureEntry::Choice kCloseConfirmation[] = {
+     {flags_ui::kGenericExperimentChoiceDefault, "", ""},
 --- a/chrome/browser/ungoogled_flag_entries.h
 +++ b/chrome/browser/ungoogled_flag_entries.h
-@@ -149,4 +149,20 @@
+@@ -46,7 +46,7 @@
+      kOsAll, MULTI_VALUE_TYPE(kOmniboxAutocompleteFiltering)},
+     {"close-window-with-last-tab",
+      "Close window with last tab",
+-     "Determines whether a window should close once the last tab is closed. ungoogled-chromium flag.",
++     "Determines whether a window should close once the last tab is closed. By default a new tab opens instead. ungoogled-chromium flag.",
+      kOsDesktop, MULTI_VALUE_TYPE(kCloseWindowWithLastTab)},
+     {"popups-to-tabs",
+      "Popups to tabs",
+@@ -149,4 +149,24 @@
       "Hides the close, minimize, and maximize buttons on browser-drawn title "
       "bars and reclaims their space for tabs. ungoogled-chromium flag.",
       kOsDesktop, SINGLE_VALUE_TYPE("hide-window-buttons")},
@@ -3745,6 +5435,10 @@ new file mode 100644
 +     "Amigo: боковая панель",
 +     "Built-in side panel extension with social networks. Amigo flag.",
 +     kOsDesktop, ENABLE_DISABLE_VALUE_TYPE("enable-amigo-sidebar", amigo::kDisableSidebarSwitch)},
++    {"amigo-link-cleaner",
++     "Amigo: чистые ссылки",
++     "Removes tracking parameters from links and skips tracking redirect pages. Amigo flag.",
++     kOsDesktop, ENABLE_DISABLE_VALUE_TYPE("enable-amigo-link-cleaner", amigo::kDisableLinkCleanerSwitch)},
 +    {"show-tab-search-button",
 +     "Show tab search button",
 +     "Shows the tab search button next to the tab strip. Amigo flag.",
@@ -3796,88 +5490,6 @@ new file mode 100644
    "commandLinePrivate": {
      "channel": "stable",
      "extension_types": ["extension", "legacy_packaged_app", "platform_app"],
-new file mode 100644
---- /dev/null
-+++ b/chrome/common/extensions/api/amigo_private.json
-@@ -0,0 +1,78 @@
-+// Copyright 2026 The ungoogled-chromium Authors
-+// Use of this source code is governed by a BSD-style license that can be
-+// found in the LICENSE file.
-+
-+[
-+  {
-+    "namespace": "amigoPrivate",
-+    "description": "none",
-+    "types": [
-+      {
-+        "id": "SearchEngine",
-+        "type": "object",
-+        "properties": {
-+          "name": {"type": "string"},
-+          "keyword": {"type": "string"},
-+          "searchUrl": {
-+            "type": "string",
-+            "description": "The URL of the results page for the query \"AMIGOQUERY\"."
-+          },
-+          "suggestUrl": {
-+            "type": "string",
-+            "description": "The URL of the suggestions for the query \"AMIGOQUERY\". Empty if there are none or if they are turned off."
-+          },
-+          "isDefault": {"type": "boolean"}
-+        }
-+      }
-+    ],
-+    "functions": [
-+      {
-+        "name": "createShortcut",
-+        "type": "function",
-+        "description": "Creates a shortcut on the desktop which opens a site in this browser.",
-+        "parameters": [
-+          {
-+            "name": "site",
-+            "type": "string",
-+            "description": "The key of one of the known sites."
-+          }
-+        ],
-+        "returns_async": {
-+          "name": "callback",
-+          "parameters": []
-+        }
-+      },
-+      {
-+        "name": "getSearchEngines",
-+        "type": "function",
-+        "description": "Returns the main search engines and the default one.",
-+        "parameters": [],
-+        "returns_async": {
-+          "name": "callback",
-+          "parameters": [
-+            {
-+              "name": "engines",
-+              "type": "array",
-+              "items": {"$ref": "SearchEngine"}
-+            }
-+          ]
-+        }
-+      },
-+      {
-+        "name": "setSearchEngine",
-+        "type": "function",
-+        "description": "Makes one of the engines from getSearchEngines() the default one.",
-+        "parameters": [
-+          {
-+            "name": "keyword",
-+            "type": "string"
-+          }
-+        ],
-+        "returns_async": {
-+          "name": "callback",
-+          "parameters": []
-+        }
-+      }
-+    ]
-+  }
-+]
 --- a/chrome/common/extensions/api/api_sources.gni
 +++ b/chrome/common/extensions/api/api_sources.gni
 @@ -76,6 +76,7 @@ if (enable_extensions) {
@@ -3976,6 +5588,370 @@ new file mode 100644
        "</Application>\r\n";
  
    // Construct the relative path to the versioned VisualElements directory.
+--- a/components/omnibox/browser/vector_icons/chrome_product.icon
++++ b/components/omnibox/browser/vector_icons/chrome_product.icon
+@@ -1,48 +1,49 @@
+-// Copyright 2026 The Chromium Authors
++// Copyright 2026 The ungoogled-chromium Authors
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+-CANVAS_DIMENSIONS, 24,
+-FILL_RULE_NONZERO,
+-MOVE_TO, 9.18f, 14.9f,
+-R_CUBIC_TO, 0.78f, 0.79f, 1.72f, 1.18f, 2.82f, 1.18f,
+-R_CUBIC_TO, 1.1f, 0, 2.04f, -0.39f, 2.82f, -1.18f,
+-R_CUBIC_TO, 0.79f, -0.78f, 1.18f, -1.72f, 1.18f, -2.82f,
+-R_CUBIC_TO, 0, -1.1f, -0.39f, -2.04f, -1.18f, -2.82f,
+-R_CUBIC_TO, -0.78f, -0.78f, -1.72f, -1.18f, -2.82f, -1.18f,
+-R_CUBIC_TO, -1.1f, 0, -2.04f, 0.39f, -2.82f, 1.18f,
+-CUBIC_TO, 8.39f, 10.04f, 8, 10.98f, 8, 12.07f,
+-R_CUBIC_TO, 0, 1.1f, 0.39f, 2.04f, 1.18f, 2.82f,
++CANVAS_DIMENSIONS, 32,
++PATH_COLOR_ARGB, 0xFF, 0x43, 0xB2, 0x00,
++ROUND_RECT, 1, 1, 30, 30, 2,
++NEW_PATH,
++PATH_COLOR_ARGB, 0xFF, 0xFF, 0xFF, 0xFF,
++MOVE_TO, 24.98, 24.75,
++LINE_TO, 23, 24.77,
++LINE_TO, 21.5, 24.42,
++LINE_TO, 20.32, 23.62,
++LINE_TO, 19.73, 23,
++LINE_TO, 19.3, 22.25,
++LINE_TO, 19.12, 22.18,
++LINE_TO, 12.38, 22.18,
++LINE_TO, 11.25, 24.79,
++LINE_TO, 5.76, 24.75,
++LINE_TO, 12.42, 10.88,
++LINE_TO, 12.43, 10.62,
++LINE_TO, 12.12, 10.34,
++LINE_TO, 10.7, 10.25,
++LINE_TO, 10.77, 7.5,
++LINE_TO, 11.88, 7.22,
++LINE_TO, 13.25, 7.09,
++LINE_TO, 15.38, 7.09,
++LINE_TO, 16.62, 7.23,
++LINE_TO, 17.5, 7.47,
++LINE_TO, 18.25, 7.83,
++LINE_TO, 19.1, 8.5,
++LINE_TO, 19.78, 9.25,
++LINE_TO, 20.79, 10.75,
++LINE_TO, 21.53, 12.25,
++LINE_TO, 24.32, 19.88,
++LINE_TO, 25.12, 20.9,
++LINE_TO, 25.75, 21.31,
++LINE_TO, 26.55, 21.62,
++LINE_TO, 26.5, 24.37,
++LINE_TO, 25.75, 24.64,
+ CLOSE,
+-MOVE_TO, 12, 18.07f,
+-R_CUBIC_TO, 0.22f, 0, 0.43f, -0.01f, 0.63f, -0.02f,
+-R_CUBIC_TO, 0.2f, -0.02f, 0.4f, -0.05f, 0.6f, -0.1f,
+-LINE_TO, 10.88f, 22,
+-R_CUBIC_TO, -2.52f, -0.28f, -4.62f, -1.36f, -6.32f, -3.24f,
+-CUBIC_TO, 2.85f, 16.89f, 2, 14.66f, 2, 12.07f,
+-R_CUBIC_TO, 0, -0.7f, 0.07f, -1.38f, 0.2f, -2.03f,
+-R_CUBIC_TO, 0.13f, -0.66f, 0.34f, -1.29f, 0.6f, -1.89f,
+-R_LINE_TO, 4, 6.93f,
+-R_ARC_TO, 5.97f, 5.97f, 0, 0, 0, 2.15f, 2.18f,
+-R_CUBIC_TO, 0.92f, 0.55f, 1.93f, 0.82f, 3.05f, 0.82f,
+-CLOSE,
+-R_MOVE_TO, 0, -12,
+-R_CUBIC_TO, -1.33f, 0, -2.52f, 0.39f, -3.55f, 1.16f,
+-CUBIC_TO, 7.42f, 8.01f, 6.7f, 9, 6.3f, 10.2f,
+-LINE_TO, 3.95f, 6.15f,
+-R_ARC_TO, 10.3f, 10.3f, 0, 0, 1, 3.46f, -2.96f,
+-R_CUBIC_TO, 1.39f, -0.74f, 2.92f, -1.11f, 4.59f, -1.11f,
+-R_CUBIC_TO, 1.65f, 0, 3.17f, 0.36f, 4.55f, 1.09f,
+-ARC_TO, 10.17f, 10.17f, 0, 0, 1, 20, 6.07f,
+-CLOSE,
+-R_MOVE_TO, 9.15f, 2,
+-R_CUBIC_TO, 0.29f, 0.62f, 0.5f, 1.26f, 0.64f, 1.93f,
+-R_CUBIC_TO, 0.14f, 0.67f, 0.21f, 1.36f, 0.21f, 2.07f,
+-R_CUBIC_TO, 0, 2.59f, -0.85f, 4.81f, -2.54f, 6.68f,
+-R_CUBIC_TO, -1.69f, 1.87f, -3.78f, 2.95f, -6.26f, 3.25f,
+-R_LINE_TO, 4, -6.93f,
+-R_CUBIC_TO, 0.25f, -0.43f, 0.45f, -0.9f, 0.59f, -1.41f,
+-R_CUBIC_TO, 0.14f, -0.51f, 0.21f, -1.04f, 0.21f, -1.59f,
+-R_CUBIC_TO, 0, -0.78f, -0.14f, -1.51f, -0.41f, -2.19f,
+-R_ARC_TO, 6.07f, 6.07f, 0, 0, 0, -1.14f, -1.81f,
++MOVE_TO, 18.25, 18.69,
++LINE_TO, 17.92, 17.25,
++LINE_TO, 17.04, 14.62,
++LINE_TO, 16.3, 13,
++LINE_TO, 15.75, 12.33,
++LINE_TO, 15.59, 12.5,
++LINE_TO, 13.36, 18.62,
+ CLOSE
+--- a/components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon
++++ b/components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon
+@@ -1,51 +1,49 @@
+-// Copyright 2023 The Chromium Authors
++// Copyright 2026 The ungoogled-chromium Authors
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+-CANVAS_DIMENSIONS, 15,
+-MOVE_TO, 4.92, 7.5,
+-R_CUBIC_TO, 0, 0.71, 0.25, 1.31, 0.76, 1.82,
+-R_CUBIC_TO, 0.51, 0.51, 1.12, 0.76, 1.82, 0.76,
+-R_CUBIC_TO, 0.7, 0, 1.31, -0.25, 1.82, -0.76,
+-R_CUBIC_TO, 0.51, -0.51, 0.76, -1.12, 0.76, -1.82,
+-R_CUBIC_TO, 0, -0.7, -0.25, -1.31, -0.76, -1.82,
+-R_ARC_TO, 2.49, 2.49, 0, 0, 0, -1.82, -0.76,
+-R_CUBIC_TO, -0.7, 0, -1.31, 0.25, -1.82, 0.76,
+-R_ARC_TO, 2.49, 2.49, 0, 0, 0, -0.76, 1.82,
++CANVAS_DIMENSIONS, 32,
++PATH_COLOR_ARGB, 0xFF, 0x43, 0xB2, 0x00,
++ROUND_RECT, 1, 1, 30, 30, 2,
++NEW_PATH,
++PATH_COLOR_ARGB, 0xFF, 0xFF, 0xFF, 0xFF,
++MOVE_TO, 24.98, 24.75,
++LINE_TO, 23, 24.77,
++LINE_TO, 21.5, 24.42,
++LINE_TO, 20.32, 23.62,
++LINE_TO, 19.73, 23,
++LINE_TO, 19.3, 22.25,
++LINE_TO, 19.12, 22.18,
++LINE_TO, 12.38, 22.18,
++LINE_TO, 11.25, 24.79,
++LINE_TO, 5.76, 24.75,
++LINE_TO, 12.42, 10.88,
++LINE_TO, 12.43, 10.62,
++LINE_TO, 12.12, 10.34,
++LINE_TO, 10.7, 10.25,
++LINE_TO, 10.77, 7.5,
++LINE_TO, 11.88, 7.22,
++LINE_TO, 13.25, 7.09,
++LINE_TO, 15.38, 7.09,
++LINE_TO, 16.62, 7.23,
++LINE_TO, 17.5, 7.47,
++LINE_TO, 18.25, 7.83,
++LINE_TO, 19.1, 8.5,
++LINE_TO, 19.78, 9.25,
++LINE_TO, 20.79, 10.75,
++LINE_TO, 21.53, 12.25,
++LINE_TO, 24.32, 19.88,
++LINE_TO, 25.12, 20.9,
++LINE_TO, 25.75, 21.31,
++LINE_TO, 26.55, 21.62,
++LINE_TO, 26.5, 24.37,
++LINE_TO, 25.75, 24.64,
+ CLOSE,
+-MOVE_TO, 7.5, 11.48,
+-R_CUBIC_TO, 0.14, 0, 0.28, 0, 0.41, -0.02,
+-R_CUBIC_TO, 0.13, -0.01, 0.26, -0.04, 0.39, -0.07,
+-LINE_TO, 6.77, 14.06,
+-R_CUBIC_TO, -1.65, -0.19, -3.04, -0.89, -4.15, -2.12,
+-CUBIC_TO, 1.5, 10.71, 0.94, 9.24, 0.94, 7.55,
+-R_CUBIC_TO, 0, -0.46, 0.05, -0.9, 0.13, -1.33,
+-R_CUBIC_TO, 0.08, -0.44, 0.22, -0.85, 0.39, -1.25,
+-R_LINE_TO, 2.63, 4.55,
+-R_CUBIC_TO, 0.34, 0.59, 0.81, 1.07, 1.41, 1.43,
+-R_CUBIC_TO, 0.6, 0.36, 1.26, 0.54, 2.01, 0.54,
+-CLOSE,
+-R_MOVE_TO, 0, -7.87,
+-R_CUBIC_TO, -0.87, 0, -1.65, 0.25, -2.33, 0.77,
+-R_ARC_TO, 3.95, 3.95, 0, 0, 0, -1.42, 1.94,
+-LINE_TO, 2.21, 3.66,
+-R_ARC_TO, 6.79, 6.79, 0, 0, 1, 2.27, -1.94,
+-CUBIC_TO, 5.4, 1.22, 6.4, 0.98, 7.5, 0.98,
+-R_CUBIC_TO, 1.1, 0, 2.08, 0.24, 2.99, 0.72,
+-ARC_TO, 6.66, 6.66, 0, 0, 1, 12.76, 3.6,
+-H_LINE_TO, 7.51,
+-R_LINE_TO, -0.01, 0.01,
+-CLOSE,
+-R_MOVE_TO, 6.01, 1.31,
+-R_CUBIC_TO, 0.19, 0.4, 0.32, 0.83, 0.41, 1.27,
+-R_CUBIC_TO, 0.09, 0.44, 0.15, 0.89, 0.15, 1.36,
+-R_CUBIC_TO, 0, 1.7, -0.55, 3.16, -1.68, 4.38,
+-R_CUBIC_TO, -1.11, 1.23, -2.47, 1.93, -4.1, 2.13,
+-R_LINE_TO, 2.63, -4.55,
+-R_CUBIC_TO, 0.17, -0.28, 0.29, -0.59, 0.38, -0.92,
+-R_CUBIC_TO, 0.09, -0.34, 0.15, -0.69, 0.15, -1.05,
+-R_CUBIC_TO, 0, -0.52, -0.09, -0.99, -0.28, -1.42,
+-R_ARC_TO, 3.96, 3.96, 0, 0, 0, -0.74, -1.2,
+-R_H_LINE_TO, 3.08,
+-R_V_LINE_TO, 0.01,
++MOVE_TO, 18.25, 18.69,
++LINE_TO, 17.92, 17.25,
++LINE_TO, 17.04, 14.62,
++LINE_TO, 16.3, 13,
++LINE_TO, 15.75, 12.33,
++LINE_TO, 15.59, 12.5,
++LINE_TO, 13.36, 18.62,
+ CLOSE
+--- a/components/omnibox/browser/vector_icons/product_old.icon
++++ b/components/omnibox/browser/vector_icons/product_old.icon
+@@ -1,91 +1,49 @@
+-// Copyright 2017 The Chromium Authors
++// Copyright 2026 The ungoogled-chromium Authors
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+ CANVAS_DIMENSIONS, 32,
+-MOVE_TO, 8.82, 14.1,
+-CUBIC_TO, 9.25, 12.52, 10.18, 11.12, 11.48, 10.13,
+-CUBIC_TO, 12.77, 9.13, 14.36, 8.59, 16, 8.59,
+-H_LINE_TO, 27.85,
+-CUBIC_TO, 26.65, 6.68, 25.02, 5.09, 23.08, 3.95,
+-CUBIC_TO, 21.14, 2.81, 18.96, 2.16, 16.71, 2.04,
+-CUBIC_TO, 14.47, 1.93, 12.23, 2.36, 10.18, 3.3,
+-CUBIC_TO, 8.14, 4.23, 6.35, 5.65, 4.97, 7.43,
+-LINE_TO, 8.82, 14.1,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 17.92, 23.2,
+-CUBIC_TO, 16.34, 23.63, 14.66, 23.53, 13.15, 22.9,
+-CUBIC_TO, 11.64, 22.28, 10.38, 21.16, 9.56, 19.74,
+-LINE_TO, 9.56, 19.75,
+-LINE_TO, 3.63, 9.48,
+-CUBIC_TO, 2.58, 11.47, 2.02, 13.68, 2, 15.93,
+-CUBIC_TO, 1.98, 18.18, 2.51, 20.4, 3.54, 22.4,
+-CUBIC_TO, 4.56, 24.4, 6.05, 26.13, 7.89, 27.43,
+-CUBIC_TO, 9.72, 28.73, 11.84, 29.57, 14.07, 29.88,
+-LINE_TO, 17.92, 23.2,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 21.27, 10.78,
+-CUBIC_TO, 22.42, 11.93, 23.16, 13.44, 23.38, 15.06,
+-CUBIC_TO, 23.59, 16.68, 23.26, 18.33, 22.44, 19.74,
+-LINE_TO, 22.44, 19.75,
+-LINE_TO, 16.52, 30,
+-CUBIC_TO, 18.77, 29.92, 20.97, 29.3, 22.92, 28.19,
+-CUBIC_TO, 24.88, 27.08, 26.53, 25.52, 27.76, 23.63,
+-CUBIC_TO, 28.98, 21.74, 29.73, 19.59, 29.94, 17.35,
+-CUBIC_TO, 30.15, 15.11, 29.82, 12.86, 28.97, 10.78,
+-H_LINE_TO, 21.27,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 16, 21.28,
+-CUBIC_TO, 18.9, 21.28, 21.25, 18.93, 21.25, 16.03,
+-CUBIC_TO, 21.25, 13.13, 18.9, 10.78, 16, 10.78,
+-CUBIC_TO, 13.1, 10.78, 10.75, 13.13, 10.75, 16.03,
+-CUBIC_TO, 10.75, 18.93, 13.1, 21.28, 16, 21.28,
+-CLOSE,
+-NEW_PATH
+-
+-CANVAS_DIMENSIONS, 16,
+-MOVE_TO, 10.93, 5.38,
+-CUBIC_TO, 11.49, 5.99, 11.83, 6.77, 11.92, 7.59,
+-CUBIC_TO, 12, 8.42, 11.82, 9.25, 11.41, 9.97,
+-H_LINE_TO, 11.41,
+-LINE_TO, 8.52, 14.98,
+-CUBIC_TO, 9.62, 14.9, 10.68, 14.56, 11.62, 13.99,
+-CUBIC_TO, 12.57, 13.42, 13.36, 12.63, 13.94, 11.7,
+-CUBIC_TO, 14.53, 10.76, 14.88, 9.7, 14.97, 8.6,
+-CUBIC_TO, 15.07, 7.5, 14.9, 6.4, 14.49, 5.38,
+-H_LINE_TO, 10.93,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 4.26, 6.77,
+-CUBIC_TO, 4.52, 5.98, 5.02, 5.3, 5.69, 4.81,
+-CUBIC_TO, 6.36, 4.32, 7.17, 4.06, 8, 4.06,
+-H_LINE_TO, 13.79,
+-CUBIC_TO, 13.17, 3.15, 12.34, 2.4, 11.37, 1.87,
+-CUBIC_TO, 10.41, 1.34, 9.33, 1.04, 8.23, 1,
+-CUBIC_TO, 7.13, 0.97, 6.03, 1.19, 5.03, 1.66,
+-CUBIC_TO, 4.04, 2.13, 3.16, 2.82, 2.48, 3.69,
+-LINE_TO, 4.26, 6.77,
+-CLOSE,
++PATH_COLOR_ARGB, 0xFF, 0x43, 0xB2, 0x00,
++ROUND_RECT, 1, 1, 30, 30, 2,
+ NEW_PATH,
+-MOVE_TO, 8.81, 11.85,
+-CUBIC_TO, 7.99, 12.02, 7.15, 11.93, 6.39, 11.59,
+-CUBIC_TO, 5.64, 11.26, 5.01, 10.69, 4.59, 9.97,
+-V_LINE_TO, 9.97,
+-LINE_TO, 1.7, 4.96,
+-CUBIC_TO, 1.22, 5.95, 0.98, 7.04, 1, 8.14,
+-CUBIC_TO, 1.02, 9.25, 1.31, 10.33, 1.83, 11.3,
+-CUBIC_TO, 2.35, 12.27, 3.09, 13.11, 3.99, 13.74,
+-CUBIC_TO, 4.9, 14.37, 5.94, 14.78, 7.03, 14.93,
+-LINE_TO, 8.81, 11.85,
+-CLOSE,
+-NEW_PATH,
+-MOVE_TO, 8, 10.63,
+-CUBIC_TO, 9.45, 10.63, 10.63, 9.45, 10.63, 8,
+-CUBIC_TO, 10.63, 6.55, 9.45, 5.38, 8, 5.38,
+-CUBIC_TO, 6.55, 5.38, 5.38, 6.55, 5.38, 8,
+-CUBIC_TO, 5.38, 9.45, 6.55, 10.63, 8, 10.63,
+-CLOSE,
+-NEW_PATH
++PATH_COLOR_ARGB, 0xFF, 0xFF, 0xFF, 0xFF,
++MOVE_TO, 24.98, 24.75,
++LINE_TO, 23, 24.77,
++LINE_TO, 21.5, 24.42,
++LINE_TO, 20.32, 23.62,
++LINE_TO, 19.73, 23,
++LINE_TO, 19.3, 22.25,
++LINE_TO, 19.12, 22.18,
++LINE_TO, 12.38, 22.18,
++LINE_TO, 11.25, 24.79,
++LINE_TO, 5.76, 24.75,
++LINE_TO, 12.42, 10.88,
++LINE_TO, 12.43, 10.62,
++LINE_TO, 12.12, 10.34,
++LINE_TO, 10.7, 10.25,
++LINE_TO, 10.77, 7.5,
++LINE_TO, 11.88, 7.22,
++LINE_TO, 13.25, 7.09,
++LINE_TO, 15.38, 7.09,
++LINE_TO, 16.62, 7.23,
++LINE_TO, 17.5, 7.47,
++LINE_TO, 18.25, 7.83,
++LINE_TO, 19.1, 8.5,
++LINE_TO, 19.78, 9.25,
++LINE_TO, 20.79, 10.75,
++LINE_TO, 21.53, 12.25,
++LINE_TO, 24.32, 19.88,
++LINE_TO, 25.12, 20.9,
++LINE_TO, 25.75, 21.31,
++LINE_TO, 26.55, 21.62,
++LINE_TO, 26.5, 24.37,
++LINE_TO, 25.75, 24.64,
++CLOSE,
++MOVE_TO, 18.25, 18.69,
++LINE_TO, 17.92, 17.25,
++LINE_TO, 17.04, 14.62,
++LINE_TO, 16.3, 13,
++LINE_TO, 15.75, 12.33,
++LINE_TO, 15.59, 12.5,
++LINE_TO, 13.36, 18.62,
++CLOSE
+--- a/components/optimization_guide/core/optimization_guide_features.cc
++++ b/components/optimization_guide/core/optimization_guide_features.cc
+@@ -47,7 +47,7 @@ constexpr auto enabled_by_default_mobile_only =
+ 
+ // Enables the syncing of the Optimization Hints component, which provides
+ // hints for what optimizations can be applied on a page load.
+-BASE_FEATURE(kOptimizationHints, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kOptimizationHints, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ // Enables the prediction of optimization targets.
+ BASE_FEATURE(kOptimizationTargetPrediction, base::FEATURE_ENABLED_BY_DEFAULT);
+--- a/components/performance_manager/user_tuning/prefs.cc
++++ b/components/performance_manager/user_tuning/prefs.cc
+@@ -32,7 +32,7 @@ void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
+       kMemorySaverModeTimeBeforeDiscardInMinutes,
+       kDefaultMemorySaverModeTimeBeforeDiscardInMinutes);
+   registry->RegisterIntegerPref(
+-      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kDisabled));
++      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kEnabled));
+   registry->RegisterIntegerPref(
+       kMemorySaverModeAggressiveness,
+       static_cast<int>(MemorySaverModeAggressiveness::kMedium));
+--- a/components/subresource_filter/core/common/common_features.cc
++++ b/components/subresource_filter/core/common/common_features.cc
+@@ -6,7 +6,7 @@
+ 
+ namespace subresource_filter {
+ 
+-BASE_FEATURE(kAdTagging, base::FEATURE_ENABLED_BY_DEFAULT);
++BASE_FEATURE(kAdTagging, base::FEATURE_DISABLED_BY_DEFAULT);
+ BASE_FEATURE(kSubresourceFilterPrewarm, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ }  // namespace subresource_filter
 --- a/components/vector_icons/chromium/product.icon
 +++ b/components/vector_icons/chromium/product.icon
 @@ -1,30 +1,22 @@
@@ -4139,7 +6115,7 @@ new file mode 100644
 new file mode 100644
 --- /dev/null
 +++ b/extensions/browser/amigo_extension_stores.cc
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,80 @@
 +// Copyright 2026 The ungoogled-chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -4190,6 +6166,15 @@ new file mode 100644
 +          HasExtension(item, ".xpi"));
 +}
 +
++bool IsOperaPackageDownload(const download::DownloadItem& item) {
++  return IsStartedFrom(item, kOperaHost) && !item.GetUrlChain().empty() &&
++         IsSecureHost(item.GetUrlChain().front(), kOperaHost) &&
++         (item.GetMimeType() == "application/x-chrome-extension" ||
++          item.GetMimeType() == "application/x-opera-extension" ||
++          item.GetMimeType() == "application/x-navigator-extension" ||
++          HasExtension(item, ".crx") || HasExtension(item, ".nex"));
++}
++
 +bool IsStoreDownload(const download::DownloadItem& item) {
 +  if (item.GetUrlChain().empty()) {
 +    return false;
@@ -4200,13 +6185,7 @@ new file mode 100644
 +       IsStartedFrom(item, "chrome.google.com"))) {
 +    return item.GetMimeType() == "application/x-chrome-extension";
 +  }
-+  if (IsSecureHost(first_url, kOperaHost) && IsStartedFrom(item, kOperaHost)) {
-+    return item.GetMimeType() == "application/x-chrome-extension" ||
-+           item.GetMimeType() == "application/x-opera-extension" ||
-+           item.GetMimeType() == "application/x-navigator-extension" ||
-+           HasExtension(item, ".crx") || HasExtension(item, ".nex");
-+  }
-+  return IsFirefoxAddonDownload(item);
++  return IsOperaPackageDownload(item) || IsFirefoxAddonDownload(item);
 +}
 +
 +bool IsStoreUpdateUrl(const GURL& update_url) {
@@ -4220,7 +6199,7 @@ new file mode 100644
 new file mode 100644
 --- /dev/null
 +++ b/extensions/browser/amigo_extension_stores.h
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,31 @@
 +// Copyright 2026 The ungoogled-chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -4242,6 +6221,9 @@ new file mode 100644
 +
 +// Whether `item` is a store download of an add-on for Firefox (.xpi).
 +bool IsFirefoxAddonDownload(const download::DownloadItem& item);
++
++// Whether `item` is a store download from Opera addons.
++bool IsOperaPackageDownload(const download::DownloadItem& item);
 +
 +// Whether extensions may be updated from `update_url`.
 +bool IsStoreUpdateUrl(const GURL& update_url);
@@ -4324,18 +6306,55 @@ new file mode 100644
  void ExtensionDownloader::SetIdentityManager(
 --- a/extensions/common/BUILD.gn
 +++ b/extensions/common/BUILD.gn
-@@ -54,6 +54,7 @@ source_set("constants_impl") {
+@@ -53,6 +53,8 @@ source_set("constants_impl") {
+   configs += [ "//extensions:component_implementation" ]
  
    sources = [
-     "constants.cc",
++    "amigo_extension_ids.cc",
 +    "amigo_extension_ids.h",
+     "constants.cc",
      "constants.h",
      "logging_constants.h",
+@@ -64,7 +66,10 @@ source_set("constants_impl") {
+     "//extensions/common:export_impl",
    ]
+ 
+-  deps = [ "//build:chromecast_buildflags" ]
++  deps = [
++    "//build:chromecast_buildflags",
++    "//url",
++  ]
+ }
+ 
+ source_set("extension_features") {
+new file mode 100644
+--- /dev/null
++++ b/extensions/common/amigo_extension_ids.cc
+@@ -0,0 +1,20 @@
++// Copyright 2026 The ungoogled-chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "extensions/common/amigo_extension_ids.h"
++
++#include "extensions/common/constants.h"
++#include "url/gurl.h"
++
++namespace amigo {
++
++bool IsBuiltInPage(const GURL& url) {
++  if (url.SchemeIs("view-source")) {
++    return IsBuiltInPage(GURL(url.GetContent()));
++  }
++  return url.SchemeIs(extensions::kExtensionScheme) &&
++         IsBuiltInExtension(url.host());
++}
++
++}  // namespace amigo
 new file mode 100644
 --- /dev/null
 +++ b/extensions/common/amigo_extension_ids.h
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,56 @@
 +// Copyright 2026 The ungoogled-chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -4345,6 +6364,10 @@ new file mode 100644
 +
 +#include <array>
 +#include <string_view>
++
++#include "extensions/common/extensions_export.h"
++
++class GURL;
 +
 +// The extensions that are built into the browser. Each of them can be turned
 +// off in chrome://flags.
@@ -4381,6 +6404,9 @@ new file mode 100644
 +  }
 +  return false;
 +}
++
++// Whether `url` is a page of one of these extensions or its source.
++EXTENSIONS_EXPORT bool IsBuiltInPage(const GURL& url);
 +
 +}  // namespace amigo
 +
@@ -4424,27 +6450,61 @@ new file mode 100644
  
    // Add new entries at the end of the enum and be sure to update the
    // "ExtensionPermission3" enum in
+--- a/extensions/common/permissions/permissions_data.cc
++++ b/extensions/common/permissions/permissions_data.cc
+@@ -13,6 +13,7 @@
+ #include "base/memory/stack_allocated.h"
+ #include "base/no_destructor.h"
+ #include "content/public/common/url_constants.h"
++#include "extensions/common/amigo_extension_ids.h"
+ #include "extensions/common/constants.h"
+ #include "extensions/common/error_utils.h"
+ #include "extensions/common/extension_features.h"
+@@ -130,6 +131,13 @@ bool PermissionsData::IsRestrictedUrl(const GURL& document_url,
+   if (CanExecuteScriptEverywhere(extension_id_, location_))
+     return false;
+ 
++  // The built-in extension adds its install button to Chrome Web Store.
++  if (location_ == mojom::ManifestLocation::kComponent &&
++      extension_id_ == amigo::kStoresExtensionId &&
++      document_url.SchemeIs(url::kHttpsScheme)) {
++    return false;
++  }
++
+   if (g_policy_delegate &&
+       g_policy_delegate->IsRestrictedUrl(document_url, error)) {
+     return true;
 --- a/tools/grit/grit/node/message.py
 +++ b/tools/grit/grit/node/message.py
-@@ -16,7 +16,12 @@ from grit import util
- 
- # Matches exactly three dots ending a line or followed by whitespace.
+@@ -18,6 +18,20 @@ from grit import util
  _ELLIPSIS_PATTERN = re.compile(r'(?<!\.)\.\.\.(?=$|\s)')
--_ELLIPSIS_SYMBOL = '\u2026'  # Ellipsis
-+_ELLIPSIS_SYMBOL = '\u2026'
-+
+ _ELLIPSIS_SYMBOL = '\u2026'  # Ellipsis
+ 
 +# The name of the product in the messages. The names of the open source project,
 +# of its authors and of the operating system stay as they are.
-+_PRODUCT_NAME_PATTERN = re.compile(r'\bChromium\b(?! (?:Authors|OS|[Pp]roject))')
-+_PRODUCT_NAME = 'Amigo'  # Ellipsis
- 
++_PRODUCT_NAME_PATTERN = re.compile(
++    r'(?<!на основе )(?<!на основі )(?<!possible by the )'
++    r'\bChromium\b(?! (?:Authors|OS|[Pp]roject|open source))')
++# Some messages name Chrome where they mean this browser. The first group finds
++# the names of Google's own products and services, which are kept.
++_CHROME_NAME_PATTERN = re.compile(
++    r'(Google |[Мм]агазин\w* |Gemini (?:в|у|in) )?'
++    r'\bChrome\b(?![/.:]\w|-|\u2122| (?:Web Store|OS|Root|Enterprise|Education|'
++    r'for Testing|Remote|Authors|DevTools|Canary|Beta|Dev\b|URL))')
++_CHROME_NAME_LANGUAGES = ('en', 'en-GB', 'ru', 'uk')
++_PRODUCT_NAME = 'Amigo'
++
  # Finds whitespace at the start and end of a string which can be multiline.
  _WHITESPACE = re.compile(
-@@ -291,6 +296,7 @@ class MessageNode(base.ContentNode):
+   r'(?P<start>\s*)(?P<body>.+?)(?P<end>\s*)\Z', re.DOTALL | re.MULTILINE
+@@ -291,6 +305,10 @@ class MessageNode(base.ContentNode):
        msg = _ELLIPSIS_PATTERN.sub(_ELLIPSIS_SYMBOL, msg)
      # Always remove all byte order marks (\uFEFF) https://crbug.com/1033305
      msg = msg.replace('\ufeff', '')
 +    msg = _PRODUCT_NAME_PATTERN.sub(_PRODUCT_NAME, msg)
++    if lang in _CHROME_NAME_LANGUAGES:
++      msg = _CHROME_NAME_PATTERN.sub(
++          lambda m: m[0] if m[1] else _PRODUCT_NAME, msg)
      return msg.replace('[GRITLANGCODE]', lang)
  
    def NameOrOffset(self):
@@ -4498,6 +6558,21 @@ new file mode 100644
    kXSmall,
    kSmall,
    kMediumSmall,
+--- a/ui/views/win/hwnd_message_handler.cc
++++ b/ui/views/win/hwnd_message_handler.cc
+@@ -2125,6 +2125,12 @@ LRESULT HWNDMessageHandler::OnCreate(CREATESTRUCT* create_struct) {
+     DWM_WINDOW_CORNER_PREFERENCE corner_pref = DWMWCP_ROUND;
+     ::DwmSetWindowAttribute(hwnd(), DWMWA_WINDOW_CORNER_PREFERENCE,
+                             &corner_pref, sizeof(corner_pref));
++  } else if (base::win::GetVersion() >= base::win::Version::WIN11 &&
++             (create_struct->style & (WS_THICKFRAME | WS_SYSMENU))) {
++    // Regular windows have square corners. They keep the shadow and the frame.
++    DWM_WINDOW_CORNER_PREFERENCE corner_pref = DWMWCP_DONOTROUND;
++    ::DwmSetWindowAttribute(hwnd(), DWMWA_WINDOW_CORNER_PREFERENCE,
++                            &corner_pref, sizeof(corner_pref));
+   }
+ 
+   fullscreen_handler_->set_hwnd(hwnd());
 --- a/ui/webui/resources/cr_elements/cr_action_menu/cr_action_menu.css
 +++ b/ui/webui/resources/cr_elements/cr_action_menu/cr_action_menu.css
 @@ -25,7 +25,7 @@
